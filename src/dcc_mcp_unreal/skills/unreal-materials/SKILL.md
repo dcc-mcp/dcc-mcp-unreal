@@ -24,6 +24,12 @@ metadata:
 - `set_material_instance_parameters`
 - `connect_material_expression_to_customized_uv`
 - `assign_material`
+- `import_reference_flipbook` creates a texture and translucent unlit material from
+  a portable atlas manifest. Pass the host-local manifest path, destination folder
+  and an unused asset name. Negative FrameIndex plays the recorded frame durations.
+  Set a nonnegative FrameIndex for controlled playback in a sequence.
+  In a headless Python commandlet with Interchange browser sync enabled, launch with
+  `-dpcvars=Interchange.FeatureFlags.Import.SyncToBrowser=0` so the importer can run without Slate.
 
 `set_material_instance_parameters` routes scalar, vector, and texture overrides
 through one native editor transaction. It rejects dirty packages, saves

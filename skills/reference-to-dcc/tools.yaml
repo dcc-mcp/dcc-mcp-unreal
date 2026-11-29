@@ -1,0 +1,167 @@
+tools:
+  - name: compare_reference_masks
+    description: Measure silhouette overlap, missing and excess pixels, and soft-alpha error in two registered PNG mattes.
+    source_file: scripts/compare_reference_masks.py
+    execution: sync
+    affinity: any
+    job_strategy: monolithic
+    enforce_thread_affinity: true
+    timeout_hint_secs: 90
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [reference, render]
+      properties:
+        reference: {type: string, minLength: 1}
+        render: {type: string, minLength: 1}
+        threshold: {type: integer, minimum: 1, maximum: 255}
+    output_schema:
+      type: object
+      properties:
+        success: {type: boolean}
+        context: {type: object}
+      required: [success]
+  - name: prepare_reference_bundle
+    description: "Measure presentation times and export representative PNGs from a video, GIF or still into a fresh portable bundle."
+    source_file: scripts/prepare_reference_bundle.py
+    execution: sync
+    affinity: any
+    job_strategy: monolithic
+    enforce_thread_affinity: true
+    timeout_hint_secs: 180
+    read_only: false
+    destructive: false
+    idempotent: false
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [source, output]
+      properties:
+        source: {type: string, minLength: 1}
+        output: {type: string, minLength: 1}
+        capture_speed: {type: number}
+        samples: {type: integer}
+        all_frames: {type: boolean, default: false}
+        attribution: {type: string}
+        source_url: {type: string}
+    output_schema:
+      type: object
+      properties:
+        success: {type: boolean}
+        context: {type: object}
+      required: [success]
+  - name: pack_reference_atlas
+    description: "Pack aligned matte PNGs with original per-frame timing into a straight-alpha atlas and manifest."
+    source_file: scripts/pack_reference_atlas.py
+    execution: sync
+    affinity: any
+    job_strategy: monolithic
+    enforce_thread_affinity: true
+    timeout_hint_secs: 180
+    read_only: false
+    destructive: false
+    idempotent: false
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [manifest, frame_folder, output]
+      properties:
+        manifest: {type: string, minLength: 1}
+        frame_folder: {type: string, minLength: 1}
+        output: {type: string, minLength: 1}
+        max_side: {type: integer}
+        emission_background_rgb:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: {type: integer, minimum: 0, maximum: 255}
+    output_schema:
+      type: object
+      properties:
+        success: {type: boolean}
+        context: {type: object}
+      required: [success]
+  - name: revolve_reference_profile
+    description: "Generate an editable mesh payload for an axially symmetric side-view alpha silhouette. Writes vertices and faces plus axis evidence."
+    source_file: scripts/revolve_reference_profile.py
+    execution: sync
+    affinity: any
+    job_strategy: monolithic
+    enforce_thread_affinity: true
+    timeout_hint_secs: 180
+    read_only: false
+    destructive: false
+    idempotent: false
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [mask, output, height]
+      properties:
+        mask: {type: string, minLength: 1}
+        output: {type: string, minLength: 1}
+        height: {type: number}
+        segments: {type: integer}
+        rows: {type: integer}
+        threshold: {type: integer}
+    output_schema:
+      type: object
+      properties:
+        success: {type: boolean}
+        context: {type: object}
+      required: [success]
+
+  - name: compare_landmark_tracks
+    description: Compare co-registered 2D or 3D tracks at the same action times and report landmark and segment errors.
+    source_file: scripts/compare_landmark_tracks.py
+    execution: sync
+    affinity: any
+    enforce_thread_affinity: true
+    timeout_hint_secs: 60
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [reference, render]
+      properties:
+        reference: {type: string, minLength: 1}
+        render: {type: string, minLength: 1}
+        segments: {type: array, items: {type: array, minItems: 2, maxItems: 2, items: {type: string}}}
+    output_schema:
+      type: object
+      required: [success]
+      properties:
+        success: {type: boolean}
+        context: {type: object}
+
+  - name: measure_mask_region
+    description: Measure alpha coverage and connected marks in a subject-relative annulus using caller-selected limits.
+    source_file: scripts/measure_mask_region.py
+    execution: sync
+    affinity: any
+    enforce_thread_affinity: true
+    timeout_hint_secs: 60
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [mask, center_px, scale_px, radii, threshold, component_area_range]
+      properties:
+        mask: {type: string, minLength: 1}
+        center_px: {type: array, minItems: 2, maxItems: 2, items: {type: number}}
+        scale_px: {type: number, exclusiveMinimum: 0}
+        radii: {type: array, minItems: 2, maxItems: 2, items: {type: number}}
+        threshold: {type: integer, minimum: 1, maximum: 255}
+        component_area_range: {type: array, minItems: 2, maxItems: 2, items: {type: number}}
+    output_schema:
+      type: object
+      required: [success]
+      properties:
+        success: {type: boolean}
+        context: {type: object}
