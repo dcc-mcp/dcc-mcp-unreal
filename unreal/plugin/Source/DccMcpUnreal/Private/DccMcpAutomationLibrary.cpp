@@ -7,7 +7,11 @@
 #include "Blueprint/AIBlueprintHelperLibrary.h"
 #endif
 #if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5)
+#if __has_include("FXSystemComponent.h")
+#include "FXSystemComponent.h"
+#else
 #include "Particles/ParticleSystemComponent.h"
+#endif
 #endif
 #include "Containers/Ticker.h"
 #if ENGINE_MAJOR_VERSION >= 5
