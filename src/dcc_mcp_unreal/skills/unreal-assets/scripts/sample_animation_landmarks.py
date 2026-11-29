@@ -22,6 +22,7 @@ def sample(animation, bone_names, times_seconds, unreal):
     if not hasattr(animation, "get_anim_pose_at_time") or not hasattr(unreal, "AnimPoseEvaluationOptions"):
         raise ValueError("This editor does not expose animation pose evaluation")
     options = unreal.AnimPoseEvaluationOptions()
+    options.set_editor_property("retrieve_additive_as_full_pose", True)
     frames = []
     for t in times_seconds:
         pose = animation.get_anim_pose_at_time(t, options)

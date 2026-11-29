@@ -100,3 +100,13 @@ def test_gif_uses_presentation_times_and_portable_provenance(tmp_path):
     assert result["action_seconds"] == pytest.approx(0.15)
     assert source.name not in json.dumps(meta)
     assert all(Path(row["file"]).name == row["file"] for row in meta["samples"])
+
+
+def test_square_profile_preserves_pixel_cell_aspect(tmp_path):
+    side = tmp_path / "profile.png"
+    rgba_png(side, [[0, 255, 255, 0]] * 2)
+    result = reference["lathe"](side, tmp_path / "mesh", height=1, segments=8)
+    vertices = json.loads(Path(result["mesh"]).read_text())["vertices"]
+    for axis in (0, 2):
+        extent = max(v[axis] for v in vertices) - min(v[axis] for v in vertices)
+        assert extent == pytest.approx(1)

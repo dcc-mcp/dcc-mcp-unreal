@@ -383,7 +383,7 @@ def lathe(mask, output, height, segments=48, rows=64, threshold=128):
     axis_error = (max(midpoints) - min(midpoints)) / max(1, 2 * radius)
     if axis_error > 0.1:
         raise ValueError(f"Unstable symmetry axis ({axis_error:.1%} of silhouette width); fit another model")
-    scale = height / (spans[-1][0] - spans[0][0])
+    scale = height / (spans[-1][0] - spans[0][0] + 1)
     vertices = []
     faces = []
     for _, adjacent in groupby(enumerate(spans), key=lambda row: row[1][0] - row[0]):
@@ -398,7 +398,9 @@ def lathe(mask, output, height, segments=48, rows=64, threshold=128):
         first = len(vertices)
         for i in sorted(chosen, reverse=True):
             y, r = component[i]
-            z = (spans[-1][0] - y) * scale
+            # Fit the end caps to pixel-cell boundaries on both axes.
+            offset_from_center = 0.5 if i == 0 else -0.5 if i == len(component) - 1 else 0.0
+            z = (spans[-1][0] + 0.5 - y + offset_from_center) * scale
             offset = len(vertices)
             for j in range(segments):
                 theta = 2 * math.pi * j / segments

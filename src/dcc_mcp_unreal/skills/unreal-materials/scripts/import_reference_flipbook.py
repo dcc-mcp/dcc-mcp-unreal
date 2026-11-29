@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from uuid import uuid4
 
 from dcc_mcp_core.skill import skill_entry, skill_error, skill_success
 
@@ -66,6 +67,30 @@ def uv_code(cols, rows, width, height, timing):
     )
 
 
+def import_texture(u, tools, library, image, folder, target):
+    """Isolate importer-selected names, then copy the returned texture to the public path."""
+    stage = f"{folder}/Import_{uuid4().hex}"
+    if library.does_directory_exist(stage) or not library.make_directory(stage):
+        raise ValueError("Could not allocate a temporary import folder")
+    try:
+        task = u.AssetImportTask()
+        for key, value in dict(filename=str(image), destination_path=stage, automated=True, save=False).items():
+            task.set_editor_property(key, value)
+        tools.import_asset_tasks([task])
+        objects = task.get_objects()
+        if len(objects) != 1 or not isinstance(objects[0], u.Texture2D):
+            raise ValueError("Atlas import must return exactly one 2D texture")
+        if not objects[0].get_path_name().startswith(stage + "/"):
+            raise ValueError("The importer returned an object outside its staging folder")
+        tex = library.duplicate_loaded_asset(objects[0], target)
+        if tex is None:
+            raise ValueError("Could not create the requested texture asset")
+        return tex
+    finally:
+        if not library.delete_directory(stage):
+            raise ValueError(f"Could not clean up the temporary import folder {stage}")
+
+
 @skill_entry
 def main(manifest="", destination_path="", asset_name="", **kwargs):
     import unreal as u
@@ -91,20 +116,8 @@ def main(manifest="", destination_path="", asset_name="", **kwargs):
             raise ValueError("Use an unused asset name in the destination folder")
         library.make_directory(destination_path)
         tools = u.AssetToolsHelpers.get_asset_tools()
-        task = u.AssetImportTask()
-        for key, value in dict(
-            filename=str(image),
-            destination_name=names[0],
-            destination_path=destination_path,
-            automated=True,
-            save=False,
-        ).items():
-            task.set_editor_property(key, value)
-        tools.import_asset_tasks([task])
-        tex = library.load_asset(paths[0])
-        if tex is None:
-            raise ValueError("Texture import did not produce the requested asset")
         try:
+            tex = import_texture(u, tools, library, image, destination_path, paths[0])
             tex.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_EDITOR_ICON)
             tex.set_editor_property("srgb", True)
             tex.set_editor_property("mip_gen_settings", u.TextureMipGenSettings.TMGS_NO_MIPMAPS)
