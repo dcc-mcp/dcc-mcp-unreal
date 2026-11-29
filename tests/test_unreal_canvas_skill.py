@@ -50,6 +50,7 @@ def test_skill_metadata_and_tool_sources_are_valid():
         "submit_hyper3d_generation",
         "get_hyper3d_generation_status",
         "download_hyper3d_result",
+        "get_live_canvas",
         "import_hyper3d_asset",
     }
     for tool in tools:

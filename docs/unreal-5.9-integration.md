@@ -16,6 +16,7 @@ capability metadata, and the Canvas workflow contract.
 | Unreal Canvas Bridge | `unreal-canvas` and `prepare_official_mcp(include_canvas_bridge=true)` | Detects and enables the installed native Canvas hub without shipping Epic binaries. |
 | Spatial Annotations | `inspect_canvas_support` and `prepare_official_mcp(include_spatial_annotations=true)` | Reports annotation support and enables the installed plugin when requested. |
 | Canvas Graph and Action cards | `prepare_hyper3d_canvas_workflow` | Returns typed nodes, pins, connections, import paths, DCC-MCP actions, and render outputs for a reusable Action-card Graph. |
+| Live Canvas Native preview | `unreal_canvas__get_live_canvas` | Reads the document displayed in the foreground **Unreal Canvas (Native)** tab through the packaged editor plugin. |
 | Viewport and sequence rendering | Native Canvas Bridge and official MCP toolsets | Remains owned by Epic's Canvas and toolset implementations. The adapter discovers the live schemas. |
 | Blueprint, graph, node, variable, StateTree, Chooser, and Dataflow editing | Native UE 5.9 MCP toolsets | Available through the official bridge when the corresponding installed toolset is registered. |
 | Semantic Search, Knowledge Base, and MCP Client | Native UE 5.9 MCP toolsets | Available through dynamic toolset discovery. No stale adapter allow-list blocks new toolsets. |
@@ -50,6 +51,13 @@ keys, or external agent runtimes. Epic's Canvas Bridge manages those resources
 and its version matching rules.
 
 ## Compatibility boundary
+
+For live Desktop previews, enable Unreal Canvas Graph and install the native
+build of DccMcpUnreal in the project. With DCC-MCP registered in the Gateway,
+open **Unreal Canvas (Native)** and select a board or subcanvas. The
+DCC-MCP Desktop Agent workspace opens its **Canvas** preview automatically.
+The snapshot carries an editor-scoped document identity, node labels and
+geometry, and their connections. Closing the native tab clears the preview.
 
 The official Unreal MCP server remains experimental and serializes tool calls
 on the editor game thread. The DCC bridge runs its HTTP request off the Unreal

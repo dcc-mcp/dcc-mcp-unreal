@@ -1,4 +1,5 @@
 #include "DccMcpAutomationLibrary.h"
+#include "DccMcpLiveCanvas.h"
 
 #include "Runtime/Launch/Resources/Version.h"
 #if ENGINE_MAJOR_VERSION == 4 && ENGINE_MINOR_VERSION < 20
@@ -1276,6 +1277,13 @@ bool RollbackNiagaraSystem(UNiagaraSystem* System, const FString& Filename)
 }
 #endif
 } // namespace
+
+FString UDccMcpAutomationLibrary::GetLiveUnrealCanvasJson()
+{
+    FString Json;
+    FJsonSerializer::Serialize(DccMcpLiveCanvas::Read(), TJsonWriterFactory<>::Create(&Json));
+    return Json;
+}
 
 TArray<FString> UDccMcpAutomationLibrary::GetEnabledPluginNames()
 {

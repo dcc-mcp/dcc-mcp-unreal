@@ -23,6 +23,9 @@ public:
     UFUNCTION(BlueprintPure, Category = "DCC MCP|Capabilities")
     static TArray<FString> GetEnabledPluginNames();
 
+    UFUNCTION(BlueprintPure, Category = "DCC MCP|Canvas")
+    static FString GetLiveUnrealCanvasJson();
+
     UFUNCTION(BlueprintCallable, Category = "DCC MCP|Automation")
     static FString ListAutomationTestsJson(const FString& Filter);
 
