@@ -7,6 +7,7 @@
 class APlayerController;
 class AActor;
 class APawn;
+class UActorComponent;
 class UMaterial;
 class UMaterialExpression;
 class UMaterialInstanceConstant;
@@ -124,6 +125,10 @@ public:
         const TMap<FString, FLinearColor>& VectorParameters,
         const TMap<FString, UTexture*>& TextureParameters
     );
+
+    /** Stop an FX system immediately while preserving its asset and instance overrides. */
+    UFUNCTION(BlueprintCallable, Category = "DCC MCP|Niagara")
+    static bool InterruptFxComponent(UActorComponent* Component);
 
     /**
      * Author a Niagara system from a JSON semantic specification.

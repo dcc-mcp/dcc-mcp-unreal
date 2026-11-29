@@ -6,6 +6,9 @@
 #else
 #include "Blueprint/AIBlueprintHelperLibrary.h"
 #endif
+#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5)
+#include "Particles/ParticleSystemComponent.h"
+#endif
 #include "Containers/Ticker.h"
 #if ENGINE_MAJOR_VERSION >= 5
 #include "AssetRegistry/AssetRegistryModule.h"
@@ -1279,6 +1282,19 @@ TArray<FString> UDccMcpAutomationLibrary::GetEnabledPluginNames()
     }
     Names.Sort();
     return Names;
+}
+
+bool UDccMcpAutomationLibrary::InterruptFxComponent(UActorComponent* Component)
+{
+#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 5)
+    UFXSystemComponent* Fx = Cast<UFXSystemComponent>(Component);
+    if (IsValid(Fx))
+    {
+        Fx->DeactivateImmediate();
+        return !Fx->IsActive();
+    }
+#endif
+    return false;
 }
 
 FString UDccMcpAutomationLibrary::AuthorNiagaraSystemJson(const FString& SpecificationJson)

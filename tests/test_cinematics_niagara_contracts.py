@@ -589,3 +589,23 @@ def test_niagara_template_request_fails_closed():
     )
     assert result["success"] is False
     assert "not supported" in result["message"].lower()
+
+
+def test_niagara_template_duplicates_selected_asset_and_preserves_source():
+    module = _load_script(
+        "create_niagara_from_template",
+        "src/dcc_mcp_unreal/skills/unreal-niagara/scripts/create_niagara_system.py",
+    )
+    unreal = types.ModuleType("unreal")
+    unreal.NiagaraSystem = type("NiagaraSystem", (), {})
+    source, clone = unreal.NiagaraSystem(), unreal.NiagaraSystem()
+    unreal.EditorAssetLibrary = library = MagicMock()
+    library.does_asset_exist.return_value = False
+    library.duplicate_loaded_asset.return_value = clone
+    unreal.load_asset = MagicMock(side_effect=[source, clone])
+    with patch.dict(sys.modules, {"unreal": unreal}):
+        result = module.create_niagara_system(system_name="Copy", system_template="/Game/Source")
+    assert result["success"] and result["context"]["template_used"]
+    library.duplicate_loaded_asset.assert_called_once_with(source, "/Game/VFX/Copy")
+    library.save_loaded_asset.assert_called_once_with(clone)
+    library.delete_asset.assert_not_called()

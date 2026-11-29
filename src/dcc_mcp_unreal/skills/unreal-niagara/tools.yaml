@@ -183,7 +183,7 @@ tools:
 
   - name: create_niagara_system
     description: >-
-      Create a new empty Niagara system asset. Returns the package path
+      Create an empty Niagara system or duplicate a caller-selected system template. Returns the package path
       for use with other Niagara tools.
     source_file: scripts/create_niagara_system.py
     execution: sync
@@ -205,6 +205,7 @@ tools:
           type: string
           default: /Game/VFX
           description: Content Browser folder path (must start with /Game).
+        system_template: {type: string, description: Existing NiagaraSystem asset to duplicate.}
         emitter_template:
           type: string
           description: >-
@@ -394,3 +395,54 @@ tools:
           type: string
           minLength: 1
           description: Label or name of the Niagara actor in the level.
+
+  - name: control_niagara_preview
+    description: Advance a running component by explicit fixed steps or immediately interrupt and restart emission.
+    source_file: scripts/control_niagara_preview.py
+    execution: sync
+    affinity: main
+    enforce_thread_affinity: true
+    timeout_hint_secs: 60
+    read_only: false
+    destructive: false
+    idempotent: false
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [actor_name, action]
+      properties:
+        actor_name: {type: string, minLength: 1}
+        action: {type: string, enum: [advance, interrupt, restart]}
+        component_name: {type: string}
+        steps: {type: integer, minimum: 1, maximum: 1024}
+        delta_seconds: {type: number, exclusiveMinimum: 1.0e-8}
+    output_schema:
+      type: object
+      required: [success]
+      properties:
+        success: {type: boolean}
+        context: {type: object}
+
+  - name: inspect_niagara_emission
+    description: Capture a current simulation frame and measure world-space emitter position samples and bounds.
+    source_file: scripts/inspect_niagara_emission.py
+    execution: sync
+    affinity: main
+    enforce_thread_affinity: true
+    timeout_hint_secs: 60
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [actor_name]
+      properties:
+        actor_name: {type: string, minLength: 1}
+        component_name: {type: string}
+    output_schema:
+      type: object
+      required: [success]
+      properties:
+        success: {type: boolean}
+        context: {type: object}
