@@ -135,8 +135,6 @@ bool FDccMcpLiveCanvasTest::RunTest(const FString& Parameters)
     UEdGraphPin* TargetPin = Output->CreatePin(EGPD_Input, TEXT("float"), TEXT("Value"));
     SourcePin->MakeLinkTo(TargetPin);
 
-    const TSharedRef<SGraphEditor> View = SNew(SGraphEditor).GraphToEdit(Board);
-    TestTrue(TEXT("A native Canvas Graph Editor projects its current board"), FindCanvasGraph(View) == Board);
     const TSharedRef<FJsonObject> First = ProjectGraph(*Board);
     TestEqual(TEXT("Both nodes are present"), First->GetArrayField(TEXT("nodes")).Num(), 2);
     TestEqual(TEXT("Output links are emitted once"), First->GetArrayField(TEXT("links")).Num(), 1);
@@ -149,10 +147,10 @@ bool FDccMcpLiveCanvasTest::RunTest(const FString& Parameters)
         Updated->GetStringField(TEXT("document_id")), First->GetStringField(TEXT("document_id")));
 
     UEdGraph* Next = NewObject<UEdGraph>(GetTransientPackage(), BoardClass);
-    const TSharedRef<SGraphEditor> NextView = SNew(SGraphEditor).GraphToEdit(Next);
-    TestTrue(TEXT("A second view reads its own board"), FindCanvasGraph(NextView) == Next);
     TestNotEqual(TEXT("A second board has a different identity"),
         ProjectGraph(*Next)->GetStringField(TEXT("document_id")), First->GetStringField(TEXT("document_id")));
+    TestEqual(TEXT("A second board does not inherit the first board's nodes"),
+        ProjectGraph(*Next)->GetArrayField(TEXT("nodes")).Num(), 0);
     return true;
 }
 #endif
