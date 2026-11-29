@@ -1,4 +1,4 @@
-"""Create a new Niagara system asset from an optional emitter template."""
+"""Create a new Niagara system asset from an optional system template."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ def create_niagara_system(
     system_name: str,
     package_path: str = "/Game/VFX",
     emitter_template: str = "",
+    system_template: str = "",
     **kwargs,
 ) -> dict:
     """Create a new Niagara system asset.
@@ -19,7 +20,8 @@ def create_niagara_system(
     Args:
         system_name: Name for the new Niagara system asset.
         package_path: Content Browser folder (must start with /Game).
-        emitter_template: Optional path to an emitter template asset.
+        emitter_template: Reserved for emitter-only templates.
+        system_template: Optional path to a populated Niagara system to duplicate.
 
     Returns:
         ActionResultModel dict with the system path.
@@ -54,15 +56,19 @@ def create_niagara_system(
         if not unreal.EditorAssetLibrary.does_directory_exist(package_path):
             return unreal_error("Failed to create package path", f"Could not create '{package_path}'.")
 
-        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
-
-        factory = unreal.NiagaraSystemFactoryNew()
-        system = asset_tools.create_asset(
-            asset_name=system_name,
-            package_path=package_path,
-            asset_class=unreal.NiagaraSystem,
-            factory=factory,
-        )
+        if system_template:
+            source = unreal.load_asset(system_template)
+            if not isinstance(source, unreal.NiagaraSystem):
+                return unreal_error("Invalid system template", "Supply an existing NiagaraSystem asset path.")
+            system = unreal.EditorAssetLibrary.duplicate_loaded_asset(source, full_path)
+        else:
+            asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+            system = asset_tools.create_asset(
+                asset_name=system_name,
+                package_path=package_path,
+                asset_class=unreal.NiagaraSystem,
+                factory=unreal.NiagaraSystemFactoryNew(),
+            )
 
         if system is None:
             return unreal_error(
@@ -84,7 +90,7 @@ def create_niagara_system(
             f"Created Niagara system '{full_path}'",
             system_path=full_path,
             system_name=system_name,
-            template_used=False,
+            template_used=bool(system_template),
             prompt="Spawn it with spawn_niagara_actor, then configure parameters.",
         )
 
