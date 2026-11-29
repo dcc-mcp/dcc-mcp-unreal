@@ -66,6 +66,25 @@ This block is generated from the catalog entry in
 Re-run the generator after changing the catalog.
 <!-- dcc-mcp-coverage-pointer:end -->
 
+## Reference-to-DCC showcase
+
+We used the [`reference-to-dcc` skill](skills/reference-to-dcc/SKILL.md) to
+read the source frame timestamps and compare fixed-camera renders from
+Unreal Engine 5.7.4 and Blender 5.1.1. The preview shows the opening four
+strikes, with editable blade ribbons, traveling discharge, residual
+particles, and impact flashes driven by the same timing.
+
+![Opening four sword strikes rendered side by side in Unreal Engine and Blender](docs/images/reference-to-dcc-showcase.webp)
+
+The source is Sohan Dilusha’s *Cyberpunk Slashes VFX*.
+[Portfolio and breakdown](https://zoinn.artstation.com/projects/Overd6) ·
+[Complete sword slash sequence (MP4)](https://cdn.artstation.com/p/video_sources/002/879/936/slash-for-artstation.mp4)
+
+```bash
+dcc-mcp-cli marketplace install reference-to-dcc --dcc unreal
+dcc-mcp-cli marketplace install reference-to-dcc --dcc blender
+```
+
 ## Agent workflow
 
 AI agents should use the shared gateway through `dcc-mcp-cli`; IDE users may
