@@ -1,4 +1,17 @@
 tools:
+  - name: get_live_canvas
+    description: Read the active Unreal Canvas Native document layout and connections in the current editor.
+    source_file: scripts/get_live_canvas.py
+    execution: sync
+    affinity: main
+    enforce_thread_affinity: true
+    timeout_hint_secs: 8
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema: {type: object, additionalProperties: false}
+    output_schema: {type: object}
+
   - name: inspect_canvas_support
     description: Inspect Unreal Canvas plugin, Graph, MCP, Python, and project enablement support without exposing credentials.
     source_file: scripts/inspect_canvas_support.py

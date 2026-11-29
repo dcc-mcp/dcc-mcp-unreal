@@ -70,5 +70,9 @@ public class DccMcpUnreal : ModuleRules
         {
             PrivateDependencyModuleNames.AddRange(new string[] { "Niagara", "NiagaraEditor" });
         }
+        if (majorVersion > 5 || (majorVersion == 5 && minorVersion >= 9))
+        {
+            PrivateDependencyModuleNames.Add("GraphEditor");
+        }
     }
 }
