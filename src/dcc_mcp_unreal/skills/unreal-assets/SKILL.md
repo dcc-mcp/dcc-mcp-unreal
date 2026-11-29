@@ -98,3 +98,7 @@ created, and failures include the exact missing plugin names.
 - `get_asset_info`
 - `delete_asset`
 - `create_ocio_configuration`
+
+## Sample imported motion
+
+Use `sample_animation_landmarks` with an animation sequence, named bones and increasing clip times in seconds. The returned `track.samples` contains evaluated bone origins in Unreal component-space centimeters. Convert basis and units into the comparison space before auditing an interchange. A packaged-game capture additionally measures runtime animation blending and actor movement.
