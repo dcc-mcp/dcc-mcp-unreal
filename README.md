@@ -149,8 +149,9 @@ that have neither `PythonScriptPlugin` nor OS UIA accessibility trees:
 
 ## Agent workflow
 
-AI agents should use the shared gateway through `dccmcp`; IDE users may
-continue to use the MCP endpoint. Prefer typed skills and tools over raw scripts.
+AI agents can use `dccmcp` for discovery and calls; the default local
+profile may call an instance directly, while gateway routing is available.
+IDE users may use the MCP endpoint. Prefer typed skills and tools over raw scripts.
 
 ### Install or update the CLI
 
