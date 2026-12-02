@@ -154,8 +154,10 @@ continue to use the MCP endpoint. Prefer typed skills and tools over raw scripts
 
 ### Install or update the CLI
 
-`dccmcp` is the standard control path for every shell-capable agent. If it is
-missing, install the latest official release:
+`dccmcp` is the standard control path for every shell-capable agent. The
+`dcc-mcp-cli` executable remains a compatibility alias, so its presence does not
+mean the current CLI is installed. If `dccmcp` is missing, obtain the user's
+consent before installing the latest official release:
 
 ```bash
 # Linux/macOS
@@ -176,9 +178,9 @@ dccmcp update check
 dccmcp update apply
 ```
 
-`dccmcp update` performs the normal self-update. The explicit `check` and
-`apply` forms stage a verified build for the next launch. This does not update
-a running `dcc-mcp-server`; update that server in its own environment.
+The explicit `check` and `apply` forms stage a verified build for the next
+launch. This does not update a running `dcc-mcp-server`; update that server in
+its own environment.
 
 ```bash
 dccmcp dcc-types
@@ -189,9 +191,12 @@ dccmcp call <tool-slug> --json '{"key":"value"}'
 ```
 
 `dcc-types` reports release-catalog support; `list` reports live sessions. If a
-tool belongs to an inactive progressive skill, call
-`dccmcp load-skill <skill-name> --dcc-type unreal` before retrying. For post-task improvement,
-attach a stable session id with `--meta-json`, query `dccmcp stats --range 24h --session-id <task-id>`, then pass the bounded evidence to the
+search returns a `next_step`, follow it to load a skill, describe the tool, or
+call it as directed; a tool in an inactive progressive skill can also be loaded
+with `dccmcp load-skill <skill-name> --dcc-type unreal`. For post-task
+improvement, route task calls with `--require-gateway --agent-session-id <task-id>`
+and query `dccmcp stats --range 24h --session-id <task-id>`; direct local MCP
+calls are not included in gateway statistics. Pass the bounded evidence to the
 `review_skill_improvement` prompt from `dcc-mcp-skills-creator`.
 
 `dcc-mcp-cli` remains a compatibility alias for existing scripts; new

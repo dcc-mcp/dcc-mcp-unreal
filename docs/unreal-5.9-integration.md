@@ -33,7 +33,7 @@ capability metadata, and the Canvas workflow contract.
    with that verified port.
 
    ```powershell
-   dcc-mcp-cli call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
+   dccmcp call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
    ```
 
 4. The setup call writes project plugin and autostart settings. It returns
