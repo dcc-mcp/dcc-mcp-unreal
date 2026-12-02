@@ -34,7 +34,7 @@ the [official installation guide](https://github.com/dcc-mcp/dcc-mcp-agent-plugi
 enable this adapter, and verify that the running instance is registered:
 
 ```powershell
-dcc-mcp-cli list
+dccmcp list
 ```
 
 Then ask your agent:
@@ -81,18 +81,19 @@ The source is Sohan Dilusha’s *Cyberpunk Slashes VFX*.
 [Complete sword slash sequence (MP4)](https://cdn.artstation.com/p/video_sources/002/879/936/slash-for-artstation.mp4)
 
 ```bash
-dcc-mcp-cli marketplace install reference-to-dcc --dcc unreal
-dcc-mcp-cli marketplace install reference-to-dcc --dcc blender
+dccmcp marketplace install reference-to-dcc --dcc unreal
+dccmcp marketplace install reference-to-dcc --dcc blender
 ```
 
 ## Agent workflow
 
-AI agents should use the shared gateway through `dcc-mcp-cli`; IDE users may
+AI agents should use the shared gateway through `dccmcp`; IDE users may
 continue to use the MCP endpoint. Prefer typed skills and tools over raw scripts.
 
 ### Install or update the CLI
 
-`dcc-mcp-cli` is the preferred control path for every shell-capable agent. If
+`dccmcp` is the preferred control path for shell-capable agents.
+The `dcc-mcp-cli` executable remains a compatibility alias. If
 it is missing, ask the user before installing the latest official release:
 
 ```bash
@@ -106,25 +107,25 @@ powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/dcc
 Keep an official build current through the release manifest:
 
 ```bash
-dcc-mcp-cli update check
-dcc-mcp-cli update apply
+dccmcp update check
+dccmcp update
 ```
 
-`update apply` downloads and stages the latest CLI for the next launch. It
+`update` checks, downloads, and stages the latest CLI for the next launch. It
 does not update a running `dcc-mcp-server`; update that server in its own
 environment.
 
 ```bash
-dcc-mcp-cli dcc-types
-dcc-mcp-cli list
-dcc-mcp-cli search --query "<task>" --dcc-type unreal
-dcc-mcp-cli describe <tool-slug>
-dcc-mcp-cli call <tool-slug> --json '{"key":"value"}'
+dccmcp dcc-types
+dccmcp list
+dccmcp search --query "<task>" --dcc-type unreal
+dccmcp describe <tool-slug>
+dccmcp call <tool-slug> --json '{"key":"value"}'
 ```
 
 `dcc-types` reports release-catalog support; `list` reports live sessions. If a
-tool belongs to an inactive progressive skill, call `dcc-mcp-cli load-skill <skill-name> --dcc-type unreal` before retrying. For post-task improvement,
-attach a stable session id with `--meta-json`, query `dcc-mcp-cli stats --range 24h --session-id <task-id>`, then pass the bounded evidence to the
+search returns a `next_step`, follow it to load a skill, describe the tool, or call it as directed. For post-task improvement,
+attach a stable session id with `--meta-json`, query `dccmcp stats --range 24h --session-id <task-id>`, then pass the bounded evidence to the
 `review_skill_improvement` prompt from `dcc-mcp-skills-creator`.
 
 ---
@@ -136,7 +137,7 @@ attach a stable session id with `--meta-json`, query `dcc-mcp-cli stats --range 
 
 ```
 Agent (Claude / Cursor)
-    │  dcc-mcp-cli or MCP
+    │  dccmcp or MCP
     ▼
 Shared gateway  →  Unreal MCP instance  ←  SkillCatalog
     │
@@ -182,14 +183,14 @@ autostart settings. It returns `restart_required` and does not start or restart
 the server.
 
 ```powershell
-dcc-mcp-cli call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
+dccmcp call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
 ```
 
 After an authorized restart, verify the actual listener address, port, owning
 Editor/project, and official MCP status. The Canvas server build, local AI
 models, provider keys, and agent sign-in remain managed by Unreal Canvas. Open
 **Tools → Unreal Canvas**, complete its health check, then use
-`dcc-mcp-cli call` or the Unreal Assistant with the same editor instance.
+`dccmcp call` or the Unreal Assistant with the same editor instance.
 
 ## Why DCC MCP when Unreal already has an official MCP?
 
@@ -350,7 +351,7 @@ handle.shutdown()
 ```
 
 Agents normally connect to the stable gateway at `http://127.0.0.1:9765/mcp`.
-Use `dcc-mcp-cli list` when a direct instance URL is needed.
+Use `dccmcp list` when a direct instance URL is needed.
 
 ### Representative built-in tools
 
