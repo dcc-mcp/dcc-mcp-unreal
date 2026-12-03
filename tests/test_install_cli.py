@@ -788,7 +788,7 @@ def test_target_runtime_rejects_core_below_floor(monkeypatch, tmp_path: Path) ->
     }
     monkeypatch.setattr(install_cli, "_run_bounded_probe", lambda *_args, **_kwargs: completed)
 
-    with pytest.raises(ValueError, match=r"0\.20\.13\+"):
+    with pytest.raises(ValueError, match=r"0\.22\.2\+"):
         install_cli._target_runtime(python_path)
 
 
@@ -804,7 +804,7 @@ def test_lifecycle_cli_rejects_core_below_floor(monkeypatch, tmp_path: Path) -> 
     assert failure is not None
     exit_code, result = failure
     assert exit_code == 10
-    assert "0.20.13+" in result["verify"]["failure_reason"]
+    assert "0.22.2+" in result["verify"]["failure_reason"]
 
 
 def test_verify_reports_directly_usable_only_after_typed_probe(monkeypatch, tmp_path: Path) -> None:
@@ -2676,4 +2676,4 @@ def test_core_dependency_stays_pinned_below_the_next_minor() -> None:
     pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     core = next(item for item in pyproject["project"]["dependencies"] if item.startswith("dcc-mcp-core"))
 
-    assert "<0.21.0" in core, f"dcc-mcp-core pin drifted: {core}"
+    assert "<0.23.0" in core, f"dcc-mcp-core pin drifted: {core}"

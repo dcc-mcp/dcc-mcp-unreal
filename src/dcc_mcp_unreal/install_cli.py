@@ -50,7 +50,7 @@ except ImportError:  # Core PR #2320 compatibility until its foundation ships.
 
 DCC_TYPE = "unreal"
 PLUGIN_NAME = "DccMcpUnreal"
-MIN_CORE_VERSION = "0.20.13"
+MIN_CORE_VERSION = "0.22.2"
 MIN_HOST_VERSION = (4, 18, 0)
 RECEIPT_SCHEMA_VERSION = 1
 # Last-resort value for the report's own ``schema_version`` field, used only when Core's
