@@ -1,3 +1,4 @@
+#include "DccMcpCuaPipeServer.h"
 #include "Editor.h"
 #include "Runtime/Launch/Resources/Version.h"
 #if ENGINE_MAJOR_VERSION >= 5
@@ -32,6 +33,9 @@ class FDccMcpUnrealModule : public IModuleInterface
 public:
 	virtual void StartupModule() override
 	{
+		CuaPipeServer = MakeUnique<FDccMcpCuaPipeServer>();
+		CuaPipeServer->Start();
+
 		const FString RuntimeMode = GetEnvironmentVariable(TEXT("DCC_MCP_UNREAL_RUNTIME"));
 #if ENGINE_MAJOR_VERSION >= 5
 		const bool bAutoPythonSupported = true;
@@ -74,6 +78,11 @@ public:
 
 	virtual void ShutdownModule() override
 	{
+		if (CuaPipeServer.IsValid())
+		{
+			CuaPipeServer->StopServer();
+			CuaPipeServer.Reset();
+		}
 		if (TickHandle.IsValid())
 		{
 #if ENGINE_MAJOR_VERSION >= 5
@@ -492,6 +501,7 @@ private:
 	FDelegateHandle TickHandle;
 #endif
 	int32 Port = 0;
+	TUniquePtr<FDccMcpCuaPipeServer> CuaPipeServer;
 };
 
 IMPLEMENT_MODULE(FDccMcpUnrealModule, DccMcpUnreal)
