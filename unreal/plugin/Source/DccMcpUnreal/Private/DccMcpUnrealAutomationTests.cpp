@@ -1,5 +1,5 @@
 #include "DccMcpAutomationLibrary.h"
-
+#include "DccMcpCuaPipeServer.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Texture2D.h"
 #include "HAL/FileManager.h"
@@ -24,6 +24,39 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+    FDccMcpCuaPipeProtocolTest,
+    "DccMcp.Cua.PipeServerProtocol",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter
+)
+
+bool FDccMcpCuaPipeProtocolTest::RunTest(const FString& Parameters)
+{
+    FDccMcpCuaPipeServer Server;
+    const FString Token = Server.GetSessionToken();
+
+    // 1. Unauthorized token must fail closed
+    const FString UnauthResp = Server.HandleRequestLineOnGameThread(
+        TEXT("{\"schema\":\"dcc-cua.ue-probe.v1\",\"token\":\"wrong\",\"method\":\"ping\"}"));
+    TestTrue(TEXT("unauthorized rejected"), UnauthResp.Contains(TEXT("\"unauthorized\"")));
+
+    // 2. Valid ping returns schema and engine_version
+    const FString PingReq = FString::Printf(
+        TEXT("{\"schema\":\"dcc-cua.ue-probe.v1\",\"token\":\"%s\",\"method\":\"ping\"}"),
+        *Token);
+    const FString PingResp = Server.HandleRequestLineOnGameThread(PingReq);
+    TestTrue(TEXT("ping ok"), PingResp.Contains(TEXT("\"ok\":true")));
+    TestTrue(TEXT("ping schema"), PingResp.Contains(TEXT("dcc-cua.ue-probe.v1")));
+
+    // 3. Stale click ref fails closed
+    const FString ClickReq = FString::Printf(
+        TEXT("{\"schema\":\"dcc-cua.ue-probe.v1\",\"token\":\"%s\",\"method\":\"click\",\"snapshot_id\":\"old\",\"ref\":\"u1:1\"}"),
+        *Token);
+    const FString ClickResp = Server.HandleRequestLineOnGameThread(ClickReq);
+    TestTrue(TEXT("stale click rejected"), ClickResp.Contains(TEXT("\"stale_observation\"")));
+
+    return true;
+}
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
     FDccMcpUnrealNativeSmokeTest,
     "DccMcp.Smoke.NativeBridge",

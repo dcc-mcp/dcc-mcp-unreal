@@ -74,5 +74,11 @@ public class DccMcpUnreal : ModuleRules
         {
             PrivateDependencyModuleNames.Add("GraphEditor");
         }
+
+#if UE_4_19_OR_LATER
+        PublicDefinitions.Add("DCC_MCP_HAS_PYTHON_SCRIPT_PLUGIN=1");
+#else
+        Definitions.Add("DCC_MCP_HAS_PYTHON_SCRIPT_PLUGIN=0");
+#endif
     }
 }
