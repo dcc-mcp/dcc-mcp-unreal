@@ -372,7 +372,7 @@ uint32 FDccMcpCuaPipeServer::Run()
                 TArray<uint8> LineBytes;
                 LineBytes.Append(Buffer.GetData(), NewlineIdx);
                 LineBytes.Add(0);
-                Buffer.RemoveAt(0, NewlineIdx + 1, false);
+                Buffer.RemoveAt(0, NewlineIdx + 1);
 
                 const FString RequestLine = FString(UTF8_TO_TCHAR(reinterpret_cast<const char*>(LineBytes.GetData())));
                 FString ResponseLine;
@@ -517,7 +517,7 @@ FString FDccMcpCuaPipeServer::HandleSnapshot(int32 MaxNodes)
 
     while (Stack.Num() > 0 && RefsJson.Num() < MaxNodes && Scanned < CandidateLimit)
     {
-        TSharedRef<SWidget> Widget = Stack.Pop(false);
+        TSharedRef<SWidget> Widget = Stack.Pop();
         if (!Widget->GetVisibility().IsVisible())
         {
             continue;
