@@ -261,7 +261,7 @@ them.
 | Unreal Engine | 4.18+ (capability-gated) |
 | Unreal Python Editor Script Plugin | optional; required for in-editor Python skills |
 | Python | 3.9+ for Python skills; optional for the native sidecar path |
-| dcc-mcp-core | >= 0.20.13, < 0.21.0 |
+| dcc-mcp-core | >= 0.22.2, < 0.23.0 |
 
 See the [Unreal version compatibility contract](docs/unreal-version-compatibility.md)
 for native-only, Python-enabled, UE 5.8 official-MCP, and UE 5.9 Canvas
