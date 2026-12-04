@@ -10,7 +10,7 @@ only after `--yes` is present.
 - **Python:** 3.9 or newer for the adapter runtime. Use the selected engine's
   bundled Python for embedded mode; UE 4.x normally uses the standalone
   sidecar instead.
-- **dcc-mcp-core:** 0.20.13 or newer. Install SOP schema export remains
+- **dcc-mcp-core:** 0.22.2 or newer. Install SOP schema export remains
   blocked on `dcc-mcp/dcc-mcp-core#2320`; current adapter tests validate the
   exact reviewed Draft 2020-12 schema fixture until that API is released.
 - **Platforms:** the lifecycle command and source project-plugin payload work
@@ -192,7 +192,7 @@ stopped; on macOS/Linux remove only the versioned directory you installed.
 | Result | Diagnosis | Action |
 |---|---|---|
 | Exit 10, host | No `Build.version`, Unreal older than 4.18, or project association mismatch | Pass the exact `--dcc-path` and matching `.uproject`. |
-| Exit 10, Python/Core | Target import failed or Core is below 0.20.13 | Install the wheel/Core into the exact `--python` interpreter. |
+| Exit 10, Python/Core | Target import failed or Core is below 0.22.2 | Install the wheel/Core into the exact `--python` interpreter. |
 | Exit 10, partial | Plugin and receipt disagree or ownership is unknown | Preserve the reported paths; do not delete unknown project content. |
 | Exit 20 | Wheel plugin payload is absent or staged payload is invalid | Reinstall the official wheel from the pinned catalog digest. |
 | Exit 30 | Staging, project registration, receipt commit, rollback, or uninstall failed | Preserve the JSON result and prior receipt; retry only its bounded command. |

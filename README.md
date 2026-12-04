@@ -81,8 +81,8 @@ The source is Sohan Dilusha’s *Cyberpunk Slashes VFX*.
 [Complete sword slash sequence (MP4)](https://cdn.artstation.com/p/video_sources/002/879/936/slash-for-artstation.mp4)
 
 ```bash
-dcc-mcp-cli marketplace install reference-to-dcc --dcc unreal
-dcc-mcp-cli marketplace install reference-to-dcc --dcc blender
+dccmcp marketplace install reference-to-dcc --dcc unreal
+dccmcp marketplace install reference-to-dcc --dcc blender
 ```
 
 ## Blender → Unreal LookDev & CUA Swarm Showcase
@@ -146,45 +146,53 @@ that have neither `PythonScriptPlugin` nor OS UIA accessibility trees:
 
 ## Agent workflow
 
-AI agents should use the shared gateway through `dcc-mcp-cli`; IDE users may
+AI agents should use the shared gateway through `dccmcp`; IDE users may
 continue to use the MCP endpoint. Prefer typed skills and tools over raw scripts.
 
 ### Install or update the CLI
 
-`dcc-mcp-cli` is the preferred control path for every shell-capable agent. If
-it is missing, ask the user before installing the latest official release:
+`dccmcp` is the standard control path for every shell-capable agent. If it is
+missing, install the latest official release:
 
 ```bash
 # Linux/macOS
-curl -fsSL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-core/main/scripts/install-cli.sh | sh
+curl -fL https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.sh -o install-cli.sh
+sh ./install-cli.sh
+```
 
+```powershell
 # Windows PowerShell
-powershell -ExecutionPolicy Bypass -c "irm https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-core/main/scripts/install-cli.ps1 | iex"
+Invoke-WebRequest https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-cli/main/scripts/install-cli.ps1 -OutFile .\install-cli.ps1
+.\install-cli.ps1
 ```
 
 Keep an official build current through the release manifest:
 
 ```bash
-dcc-mcp-cli update check
-dcc-mcp-cli update apply
+dccmcp update check
+dccmcp update apply
 ```
 
-`update apply` downloads and stages the latest CLI for the next launch. It
-does not update a running `dcc-mcp-server`; update that server in its own
-environment.
+`dccmcp update` performs the normal self-update. The explicit `check` and
+`apply` forms stage a verified build for the next launch. This does not update
+a running `dcc-mcp-server`; update that server in its own environment.
 
 ```bash
-dcc-mcp-cli dcc-types
-dcc-mcp-cli list
-dcc-mcp-cli search --query "<task>" --dcc-type unreal
-dcc-mcp-cli describe <tool-slug>
-dcc-mcp-cli call <tool-slug> --json '{"key":"value"}'
+dccmcp dcc-types
+dccmcp list
+dccmcp search --query "<task>" --dcc-type unreal
+dccmcp describe <tool-slug>
+dccmcp call <tool-slug> --json '{"key":"value"}'
 ```
 
 `dcc-types` reports release-catalog support; `list` reports live sessions. If a
-tool belongs to an inactive progressive skill, call `dcc-mcp-cli load-skill <skill-name> --dcc-type unreal` before retrying. For post-task improvement,
-attach a stable session id with `--meta-json`, query `dcc-mcp-cli stats --range 24h --session-id <task-id>`, then pass the bounded evidence to the
+tool belongs to an inactive progressive skill, call
+`dccmcp load-skill <skill-name> --dcc-type unreal` before retrying. For post-task improvement,
+attach a stable session id with `--meta-json`, query `dccmcp stats --range 24h --session-id <task-id>`, then pass the bounded evidence to the
 `review_skill_improvement` prompt from `dcc-mcp-skills-creator`.
+
+`dcc-mcp-cli` remains a compatibility alias for existing scripts; new
+installations and documentation use `dccmcp`.
 
 ---
 
@@ -195,7 +203,7 @@ attach a stable session id with `--meta-json`, query `dcc-mcp-cli stats --range 
 
 ```
 Agent (Claude / Cursor)
-    │  dcc-mcp-cli or MCP
+    │  dccmcp or MCP
     ▼
 Shared gateway  →  Unreal MCP instance  ←  SkillCatalog
     │
@@ -241,14 +249,14 @@ autostart settings. It returns `restart_required` and does not start or restart
 the server.
 
 ```powershell
-dcc-mcp-cli call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
+dccmcp call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
 ```
 
 After an authorized restart, verify the actual listener address, port, owning
 Editor/project, and official MCP status. The Canvas server build, local AI
 models, provider keys, and agent sign-in remain managed by Unreal Canvas. Open
 **Tools → Unreal Canvas**, complete its health check, then use
-`dcc-mcp-cli call` or the Unreal Assistant with the same editor instance.
+`dccmcp call` or the Unreal Assistant with the same editor instance.
 
 ## Why DCC MCP when Unreal already has an official MCP?
 
@@ -320,7 +328,10 @@ them.
 | Unreal Engine | 4.18+ (capability-gated) |
 | Unreal Python Editor Script Plugin | optional; required for in-editor Python skills |
 | Python | 3.9+ for Python skills; optional for the native sidecar path |
-| dcc-mcp-core | >= 0.20.13, < 0.21.0 |
+| dcc-mcp-core | >= 0.22.2, < 0.23.0 |
+
+`dcc-mcp-core` keeps its own Python 3.7+ compatibility floor; this adapter's
+Python skills require 3.9+ because of the Unreal Engine embedded interpreter.
 
 See the [Unreal version compatibility contract](docs/unreal-version-compatibility.md)
 for native-only, Python-enabled, UE 5.8 official-MCP, and UE 5.9 Canvas
@@ -337,13 +348,25 @@ integration tiers.
 
 ## Installation
 
+The standard path for agents is the official `dccmcp` CLI together with the
+`dcc-mcp` Agent Skill, as shown in
+[Use Unreal Engine with AI agents](#use-unreal-engine-with-ai-agents). Start
+Unreal Engine with this adapter enabled, then confirm an `unreal` instance
+appears in `dccmcp list`. The CLI resolves and installs the adapter from the
+release catalog, so you do not need to manage the wheel by hand.
+
 📖 **[Agent-first install, verify, upgrade, and uninstall](install.md)** — the
 standard lifecycle contract. The
-**[extended installation guide](docs/installation.md)** covers pip install,
-uplugin deployment, GitHub Releases, UE 4.18–5.9+ matrix, agent-oriented paths,
+**[extended installation guide](docs/installation.md)** covers uplugin
+deployment, GitHub Releases, the UE 4.18–5.9+ matrix, agent-oriented paths,
 environment variables, and troubleshooting.
 
-### Quick Install
+### Direct wheel install (standalone supplement)
+
+For a standalone service deployment, or an environment where the CLI is not
+available, the published wheel can be installed directly. This path is a
+host-side supplement for manual Python-enabled setups; it is not the default
+agent workflow.
 
 No system Python (Windows native sidecar):
 
@@ -356,7 +379,7 @@ For Python-enabled engines, pick the one-liner for your engine version:
 
 ```powershell
 # UE 5.5 / 5.4 / 5.3 (Python 3.11)
-& "C:\Program Files\Epic Games\UE_5.5\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" -m pip install dcc-mcp-unreal
+& "C:\Program Files\Epic Games\UE_5.5\Engine\Binaries\ThirdParty\Python3\Win64\python.exe" -m pip install dcc-mcp-unreal "dcc-mcp-core>=0.22.2,<0.23.0"
 
 # UE versions whose embedded Python is older than 3.9 use the standalone
 # sidecar command above instead of pip installation.
@@ -409,7 +432,7 @@ handle.shutdown()
 ```
 
 Agents normally connect to the stable gateway at `http://127.0.0.1:9765/mcp`.
-Use `dcc-mcp-cli list` when a direct instance URL is needed.
+Use `dccmcp list` when a direct instance URL is needed.
 
 ### Representative built-in tools
 

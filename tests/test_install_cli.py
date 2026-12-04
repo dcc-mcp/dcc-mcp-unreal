@@ -155,8 +155,8 @@ def test_core_schema_anchor_is_unpinned_above_the_measured_ceiling() -> None:
 def test_core_schema_anchor_is_unpinned_below_the_first_measured_release() -> None:
     from tests.install_sop_anchors import core_schema_anchor
 
-    # The declared Core floor is 0.20.13, which shipped a 75-byte stub rather than the
-    # 4261-byte artifact. Sub-floor versions must degrade to unpinned instead of pinning it.
+    # Core 0.20.13 shipped a 75-byte stub rather than the 4261-byte artifact. Versions below
+    # the first measured row must degrade to unpinned instead of pinning it.
     assert core_schema_anchor("0.20.13") is None
     assert core_schema_anchor("0.20.0") is None
 
@@ -788,7 +788,7 @@ def test_target_runtime_rejects_core_below_floor(monkeypatch, tmp_path: Path) ->
     }
     monkeypatch.setattr(install_cli, "_run_bounded_probe", lambda *_args, **_kwargs: completed)
 
-    with pytest.raises(ValueError, match=r"0\.20\.13\+"):
+    with pytest.raises(ValueError, match=r"0\.22\.2\+"):
         install_cli._target_runtime(python_path)
 
 
@@ -804,7 +804,7 @@ def test_lifecycle_cli_rejects_core_below_floor(monkeypatch, tmp_path: Path) -> 
     assert failure is not None
     exit_code, result = failure
     assert exit_code == 10
-    assert "0.20.13+" in result["verify"]["failure_reason"]
+    assert "0.22.2+" in result["verify"]["failure_reason"]
 
 
 def test_verify_reports_directly_usable_only_after_typed_probe(monkeypatch, tmp_path: Path) -> None:
@@ -2671,9 +2671,10 @@ def test_ci_core_latest_job_resolves_a_real_core_version() -> None:
 
 
 def test_core_dependency_stays_pinned_below_the_next_minor() -> None:
-    """``<1.0.0`` admits any future Core minor, which is how 0.20.34 shipped unannounced."""
+    """The upper bound keeps the main matrix reproducible until the pin is deliberately bumped."""
     root = Path(__file__).resolve().parents[1]
     pyproject = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
     core = next(item for item in pyproject["project"]["dependencies"] if item.startswith("dcc-mcp-core"))
 
-    assert "<0.21.0" in core, f"dcc-mcp-core pin drifted: {core}"
+    assert ">=0.22.2" in core, f"dcc-mcp-core floor drifted: {core}"
+    assert "<0.23.0" in core, f"dcc-mcp-core pin drifted: {core}"

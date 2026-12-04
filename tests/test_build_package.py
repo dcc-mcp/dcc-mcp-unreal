@@ -69,7 +69,7 @@ def test_local_core_version_must_meet_plugin_minimum(tmp_path):
     try:
         module.validate_local_core(core)
     except ValueError as exc:
-        assert "0.20.13" in str(exc)
+        assert "0.22.2" in str(exc)
     else:
         raise AssertionError("stale local core must be rejected")
 
@@ -96,7 +96,7 @@ def test_build_info_contains_only_portable_release_provenance(tmp_path, monkeypa
     module.write_build_info(
         plugin,
         python_exe=Path(sys.executable),
-        core_spec="dcc-mcp-core==0.20.13",
+        core_spec="dcc-mcp-core==0.22.2",
         core_wheel=core_wheel,
         core_root=core_root,
         use_local_core=False,
@@ -113,7 +113,7 @@ def test_build_info_contains_only_portable_release_provenance(tmp_path, monkeypa
     assert provenance == {
         "engine_tag": "ue5.8",
         "python_version": ".".join(str(part) for part in sys.version_info[:3]),
-        "core_spec": "dcc-mcp-core==0.20.13",
+        "core_spec": "dcc-mcp-core==0.22.2",
         "core_source": "wheel",
         "source_commit": "a" * 40,
         "package_mode": "native",
@@ -127,7 +127,7 @@ def test_python_payload_removes_builder_local_direct_url_metadata(tmp_path):
     module = _load_build_plugin_module()
     payload = tmp_path / "python"
     adapter_metadata = payload / "dcc_mcp_unreal-1.2.3.dist-info" / "direct_url.json"
-    core_metadata = payload / "dcc_mcp_core-0.20.13.dist-info" / "direct_url.json"
+    core_metadata = payload / "dcc_mcp_core-0.22.2.dist-info" / "direct_url.json"
     for metadata in (adapter_metadata, core_metadata):
         metadata.parent.mkdir(parents=True, exist_ok=True)
         metadata.write_text(

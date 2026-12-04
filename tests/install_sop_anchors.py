@@ -33,9 +33,9 @@ class CoreSchemaAnchor(NamedTuple):
 # Key every measured revision by the first Core release that shipped it and append new rows;
 # editing an existing row would silently re-pin a digest that was already published.
 #
-# The first row starts at 0.20.14 because 0.20.13 -- the floor this adapter declares in
-# pyproject.toml -- shipped a 75-byte stub rather than the 4261-byte artifact. Versions below the
-# first row deliberately resolve to no anchor, so that stub is never pinned.
+# The first row starts at 0.20.14 because 0.20.13 shipped a 75-byte stub rather than the
+# 4261-byte artifact. Versions below the first row deliberately resolve to no anchor, so that
+# stub is never pinned.
 #
 # Rows whose floor is above `CORE_SCHEMA_ANCHOR_MEASURED_THROUGH` are staged: the bytes are
 # recorded as soon as they are known, but the row only goes live once that Core release is
@@ -73,8 +73,8 @@ def core_schema_anchor(core_version: str) -> Optional[CoreSchemaAnchor]:
 
     Returns `None` for an unparseable version, for a version newer than
     `CORE_SCHEMA_ANCHOR_MEASURED_THROUGH`, and for a version older than the first measured row.
-    That last case matters here: this adapter declares a Core floor of 0.20.13, whose schema
-    artifact is a stub, so sub-floor versions must degrade rather than pin the stub's bytes.
+    That last case matters here: Core 0.20.13 shipped a stub artifact, so versions below the
+    first measured row must degrade rather than pin the stub's bytes.
     """
     parsed = version_tuple(core_version)
     if parsed is None:

@@ -10,7 +10,7 @@ on:
         required: false
         default: ""
       core_version:
-        description: "dcc-mcp-core release tag/version to download, for example v0.20.13"
+        description: "dcc-mcp-core release tag/version to download, for example v0.22.2"
         required: false
         default: "latest"
 
