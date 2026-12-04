@@ -1,7 +1,7 @@
 ---
 name: reference-to-dcc
 description: Recreate editable motion, geometry and effects from a still, GIF or video. Measure frame timing, compare landmarks and silhouettes, and tune effect density against a registered reference.
-license: Apache-2.0
+license: MIT
 metadata:
   dcc-mcp:
     dcc: any

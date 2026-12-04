@@ -448,7 +448,7 @@ my-unreal-skill/
 ---
 name: my-unreal-skill
 description: "What this skill does"
-license: "Apache-2.0"
+license: "MIT"
 allowed-tools: Bash Read
 metadata:
   dcc-mcp:
@@ -621,7 +621,7 @@ skill packages, and structured Unreal results.
 
 ## License
 
-Apache-2.0 — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [TRADEMARKS.md](TRADEMARKS.md).
+MIT — see [LICENSE](LICENSE), [NOTICE](NOTICE), and [TRADEMARKS.md](TRADEMARKS.md).
 
 ---
 

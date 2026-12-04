@@ -7,7 +7,7 @@ description: >-
   spawning Niagara actors, controlling preview playback, or measuring evaluated emission.
   Not for Chaos destruction (unreal-chaos) or material editing
   (unreal-materials).
-license: Apache-2.0
+license: MIT
 compatibility: Unreal Engine 5.0+, Python 3.9+; UE 5.8+ for semantic emitter/module/renderer authoring
 allowed-tools: Read Bash Write
 metadata:
