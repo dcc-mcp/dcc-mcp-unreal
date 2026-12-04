@@ -90,8 +90,9 @@ dcc-mcp-cli marketplace install reference-to-dcc --dcc blender
 Combine `dcc-mcp-unreal` with `dcc-mcp-blender` and [`dcc-cua`](https://github.com/dcc-mcp/dcc-cua)
 for an end-to-end cross-DCC asset pipeline—procedurally modeling a beveled PBR hero prop in
 **Blender 5.1.1**, exporting FBX, importing into **Unreal Engine 5.7.4**, building a 3-point PBR
-LookDev studio with a 360° Sequencer turntable, and driving compiled Slate UI via the in-process
-C++ Named Pipe probe with Voxy Swarm Cursors:
+LookDev studio, authoring a Level Sequence turntable, capturing frames with an in-process
+`SceneCapture2D` probe, and driving compiled Slate UI via the C++ Named Pipe probe with Voxy
+Swarm Cursors:
 
 ![Blender 5.1.1 procedural prop to Unreal Engine 5.7.4 PBR LookDev with dcc-cua Swarm Cursors](docs/images/blender-to-ue-lookdev-cua-showcase.webp)
 
@@ -100,12 +101,23 @@ C++ Named Pipe probe with Voxy Swarm Cursors:
 | Procedural Hero Prop (12 beveled PBR parts) | Blender 5.1.1 (`bpy`) | **33 ms** | Zero vision tokens |
 | FBX Export (`arcane_lantern.fbx`, 127 KB) | Blender 5.1.1 | **31 ms** | Unit-scaled for UE |
 | New LookDev Level + FBX Import + 3-Point Lights | Unreal Engine 5.7.4 | **906 ms** | Automated material slot binding |
-| 120-Frame 360° Sequencer Turntable Keying | Unreal Engine 5.7.4 | **2.3 ms** | Exact float & frame precision |
-| Compiled Slate UI Snapshot (151 controls) | `FDccMcpCuaPipeServer` | **1.4–3.9 ms** | Works on UE 4.18–5.9 & locked desktops |
+| 120-Frame Level Sequence Turntable Keying | Unreal Engine 5.7.4 | **2.3 ms** | Time to author keys only; the sequence is not used for rendering |
+| 16-Frame Turntable Capture | Unreal Engine 5.7.4 | **767 ms** | `set_actor_rotation` + `SceneCapture2D`, not Sequencer output |
+| Compiled Slate UI Snapshot (130–151 controls) | `FDccMcpCuaPipeServer` | **1.4–5.6 ms** | Range over repeated runs on UE 5.7.4 |
+
+All timings above were measured on UE 5.7.4; they are illustrations, not cross-version benchmarks.
+The 0–120 frame Level Sequence is authored for editing/preview only—the 16 captured frames are
+produced by rotating the actor in code and grabbing an in-process `SceneCapture2D`. The Slate UI
+snapshot range of **1.4–5.6 ms** is used consistently here and in the section below; the earlier
+`1.4–3.9 ms` figure was a narrower sub-sample of the same operation.
 
 Runnable pipeline scripts:
 [`examples/blender_to_ue_lookdev/blender_model_prop.py`](examples/blender_to_ue_lookdev/blender_model_prop.py) ·
 [`examples/blender_to_ue_lookdev/ue_lookdev_turntable.py`](examples/blender_to_ue_lookdev/ue_lookdev_turntable.py)
+
+Both scripts write artifacts to a portable `showcase_out/` directory next to the scripts by
+default; set `SHOWCASE_OUT_DIR` to override it. The UE script reads the FBX from the same
+directory, so point both scripts at the same location.
 
 ## Cross-Version C++ Slate Named Pipe CUA Probe (UE 4.18 – UE 5.9)
 
@@ -120,10 +132,11 @@ that have neither `PythonScriptPlugin` nor OS UIA accessibility trees:
   `snapshot_id` + `ref` consumption, and strict input-value redaction (never reads text box
   values; blocks password controls with `trusted_human_required`).
 - **Compiled Slate UI speed & reliability**: traverses `FSlateApplication::GetInteractiveTopLevelWindows()`
-  on the Game Thread in **1.4–5.6 ms** (exposing 130–151 interactive Slate controls where external
-  Windows UIA sees **0** on UE 4.18), dispatches `click` / `type` in-process without stealing
-  physical cursor focus, and continues working even across non-interactive or locked Windows
-  desktop sessions.
+  on the Game Thread in **1.4–5.6 ms** (measured on UE 5.7.4; exposing 130–151 interactive Slate
+  controls where external Windows UIA sees **0** on UE 4.18), dispatches `click` / `type` in-process
+  without stealing physical cursor focus, and continues working even across non-interactive or
+  locked Windows desktop sessions. The UE 4.18–5.9 claim covers the C++ probe's compatibility,
+  not per-version latency measurements.
 - **Efficiency vs. traditional Vision CUA**: on a bilingual (`en` / `zh-Hans`) New Level + Actor +
   7-keyframe Sequencer workflow, end-to-end execution drops from **45–120 s** and
   **28,000–65,000 vision tokens** down to **0.37–0.57 s** and **~100–800 JSON tokens**

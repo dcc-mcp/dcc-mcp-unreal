@@ -6,13 +6,16 @@ and 360-degree turntable render for the dcc-mcp-unreal + dcc-cua showcase.
 import math
 import os
 import time
-import bpy
-import bmesh
-from mathutils import Vector, Euler
 
+import bmesh
+import bpy
+from mathutils import Vector
+
+# Portable default: a "showcase_out" folder next to this script. Override with
+# SHOWCASE_OUT_DIR to write pipeline artifacts elsewhere. No machine-specific path.
 OUT_DIR = os.environ.get(
     "SHOWCASE_OUT_DIR",
-    r"C:\Users\hallong\.gemini\antigravity\brain\06cbfee7-72ab-42c8-a756-04fad1ef8b52\scratch\showcase_pipeline",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "showcase_out"),
 )
 BLENDER_FRAMES_DIR = os.path.join(OUT_DIR, "blender_frames")
 FBX_PATH = os.path.join(OUT_DIR, "arcane_lantern.fbx")
@@ -127,10 +130,12 @@ def build_arcane_lantern():
     link_part(core_obj, mat_core)
 
     # 4. Two tilted orbital brass containment rings
-    for idx, (maj, rot_euler) in enumerate([
-        (0.46, (math.radians(65), math.radians(22), 0)),
-        (0.54, (math.radians(-58), math.radians(38), math.radians(30))),
-    ]):
+    for idx, (maj, rot_euler) in enumerate(
+        [
+            (0.46, (math.radians(65), math.radians(22), 0)),
+            (0.54, (math.radians(-58), math.radians(38), math.radians(30))),
+        ]
+    ):
         bpy.ops.mesh.primitive_torus_add(
             major_radius=maj, minor_radius=0.024, major_segments=48, minor_segments=12, location=(0, 0, 1.02)
         )
@@ -173,8 +178,9 @@ def build_arcane_lantern():
         for mod in list(obj.modifiers):
             try:
                 bpy.ops.object.modifier_apply(modifier=mod.name)
-            except Exception:
-                pass
+            except RuntimeError as exc:
+                # Surface the failure instead of silently shipping an unapplied modifier.
+                print(f"WARNING: could not apply modifier {mod.name!r} on {obj.name!r}: {exc}")
 
     model_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
@@ -201,13 +207,19 @@ def build_arcane_lantern():
 
 def setup_studio_and_render(root, num_frames=16):
     scene = bpy.context.scene
-    # Use EEVEE Next (or BLENDER_EEVEE) for fast high-craft studio preview
+    # Use EEVEE Next (or BLENDER_EEVEE) for fast high-craft studio preview.
+    # Record the engine actually selected so reported timings are reproducible.
+    selected_engine = None
     for eng in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE", "BLENDER_WORKBENCH"):
         try:
             scene.render.engine = eng
+            selected_engine = scene.render.engine
             break
-        except Exception:
+        except (TypeError, ValueError):
             continue
+    if selected_engine is None:
+        raise RuntimeError("No supported EEVEE/Workbench render engine available in this Blender build")
+    print(f"BLENDER_SHOWCASE_ENGINE: {selected_engine}")
 
     scene.render.resolution_x = 640
     scene.render.resolution_y = 720

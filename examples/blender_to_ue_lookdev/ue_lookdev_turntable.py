@@ -10,14 +10,17 @@
 """
 
 import json
-import math
 import os
 import time
+
 import unreal
 
+# Portable default: a "showcase_out" folder next to this script. Override with
+# SHOWCASE_OUT_DIR to point at the FBX exported by blender_model_prop.py.
+# No machine-specific path is embedded.
 OUT_DIR = os.environ.get(
     "SHOWCASE_OUT_DIR",
-    r"C:\Users\hallong\.gemini\antigravity\brain\06cbfee7-72ab-42c8-a756-04fad1ef8b52\scratch\showcase_pipeline",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "showcase_out"),
 )
 FBX_PATH = os.path.join(OUT_DIR, "arcane_lantern.fbx")
 UE_FRAMES_DIR = os.path.join(OUT_DIR, "ue_frames")
@@ -55,7 +58,10 @@ def import_blender_fbx(fbx_path, dest_path="/Game/Showcase/Props"):
             mesh = obj
             break
     if mesh is None:
-        mesh = unreal.EditorAssetLibrary.load_asset(f"{dest_path}/SM_ArcaneLantern")
+        raise RuntimeError(
+            f"FBX import produced no StaticMesh from {fbx_path}; "
+            "refusing to fall back to a stale SM_ArcaneLantern asset"
+        )
     return mesh, elapsed_ms
 
 
@@ -111,13 +117,20 @@ def main():
     if hero_mesh is None:
         raise RuntimeError(f"Failed to import {FBX_PATH}")
 
-    # 3. Create high-craft LookDev PBR materials and assign by slot name
+    # 3. Create high-craft LookDev PBR materials and assign by slot name.
+    # Run-specific names ensure freshly parameterized materials are created
+    # rather than silently reusing stale assets from a previous run.
     t_mat = time.perf_counter()
-    m_dark = build_emissive_lookdev_material("M_UE_ObsidianMetal_v2", (0.04, 0.055, 0.08), 0.90, 0.28)
-    m_brass = build_emissive_lookdev_material("M_UE_BrushedBrass_v2", (0.85, 0.62, 0.24), 0.95, 0.22)
-    m_core = build_emissive_lookdev_material("M_UE_ArcaneCore_v2", (0.05, 0.85, 1.0), 0.05, 0.08, (0.08, 0.88, 1.0), 3.6)
-    m_trim = build_emissive_lookdev_material("M_UE_EmissiveTrim_v2", (1.0, 0.45, 0.08), 0.2, 0.18, (1.0, 0.42, 0.08), 2.2)
-    m_floor = build_emissive_lookdev_material("M_UE_StudioPedestal_v2", (0.03, 0.04, 0.06), 0.18, 0.36)
+    run_tag = str(int(time.time()))
+    m_dark = build_emissive_lookdev_material(f"M_UE_ObsidianMetal_{run_tag}", (0.04, 0.055, 0.08), 0.90, 0.28)
+    m_brass = build_emissive_lookdev_material(f"M_UE_BrushedBrass_{run_tag}", (0.85, 0.62, 0.24), 0.95, 0.22)
+    m_core = build_emissive_lookdev_material(
+        f"M_UE_ArcaneCore_{run_tag}", (0.05, 0.85, 1.0), 0.05, 0.08, (0.08, 0.88, 1.0), 3.6
+    )
+    m_trim = build_emissive_lookdev_material(
+        f"M_UE_EmissiveTrim_{run_tag}", (1.0, 0.45, 0.08), 0.2, 0.18, (1.0, 0.42, 0.08), 2.2
+    )
+    m_floor = build_emissive_lookdev_material(f"M_UE_StudioPedestal_{run_tag}", (0.03, 0.04, 0.06), 0.18, 0.36)
 
     static_mats = hero_mesh.get_editor_property("static_materials")
     for idx, sm in enumerate(static_mats):
@@ -152,13 +165,13 @@ def main():
     pedestal.set_actor_scale3d(unreal.Vector(3.8, 3.8, 0.1))
 
     def spawn_point_light(label, loc, color, intensity, radius=1200.0):
-        l = actor_sub.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*loc), unreal.Rotator(0, 0, 0))
-        l.set_actor_label(label)
-        comp = l.point_light_component
+        light = actor_sub.spawn_actor_from_class(unreal.PointLight, unreal.Vector(*loc), unreal.Rotator(0, 0, 0))
+        light.set_actor_label(label)
+        comp = light.point_light_component
         comp.set_light_color(unreal.LinearColor(color[0], color[1], color[2], 1.0))
         comp.set_intensity(intensity)
         comp.set_attenuation_radius(radius)
-        return l
+        return light
 
     spawn_point_light("KeyLight_Warm", (260.0, -240.0, 260.0), (1.0, 0.88, 0.72), 2600.0)
     spawn_point_light("RimLight_Cyan", (-240.0, 260.0, 220.0), (0.20, 0.78, 1.0), 3400.0)
