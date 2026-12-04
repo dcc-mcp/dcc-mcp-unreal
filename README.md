@@ -85,6 +85,52 @@ dcc-mcp-cli marketplace install reference-to-dcc --dcc unreal
 dcc-mcp-cli marketplace install reference-to-dcc --dcc blender
 ```
 
+## Blender → Unreal LookDev & CUA Swarm Showcase
+
+Combine `dcc-mcp-unreal` with `dcc-mcp-blender` and [`dcc-cua`](https://github.com/dcc-mcp/dcc-cua)
+for an end-to-end cross-DCC asset pipeline—procedurally modeling a beveled PBR hero prop in
+**Blender 5.1.1**, exporting FBX, importing into **Unreal Engine 5.7.4**, building a 3-point PBR
+LookDev studio with a 360° Sequencer turntable, and driving compiled Slate UI via the in-process
+C++ Named Pipe probe with Voxy Swarm Cursors:
+
+![Blender 5.1.1 procedural prop to Unreal Engine 5.7.4 PBR LookDev with dcc-cua Swarm Cursors](docs/images/blender-to-ue-lookdev-cua-showcase.webp)
+
+| Pipeline Stage | Engine / Tool | Measured Time | Notes |
+| :--- | :--- | ---: | :--- |
+| Procedural Hero Prop (12 beveled PBR parts) | Blender 5.1.1 (`bpy`) | **33 ms** | Zero vision tokens |
+| FBX Export (`arcane_lantern.fbx`, 127 KB) | Blender 5.1.1 | **31 ms** | Unit-scaled for UE |
+| New LookDev Level + FBX Import + 3-Point Lights | Unreal Engine 5.7.4 | **906 ms** | Automated material slot binding |
+| 120-Frame 360° Sequencer Turntable Keying | Unreal Engine 5.7.4 | **2.3 ms** | Exact float & frame precision |
+| Compiled Slate UI Snapshot (151 controls) | `FDccMcpCuaPipeServer` | **1.4–3.9 ms** | Works on UE 4.18–5.9 & locked desktops |
+
+Runnable pipeline scripts:
+[`examples/blender_to_ue_lookdev/blender_model_prop.py`](examples/blender_to_ue_lookdev/blender_model_prop.py) ·
+[`examples/blender_to_ue_lookdev/ue_lookdev_turntable.py`](examples/blender_to_ue_lookdev/ue_lookdev_turntable.py)
+
+## Cross-Version C++ Slate Named Pipe CUA Probe (UE 4.18 – UE 5.9)
+
+`DccMcpUnreal` embeds a constrained, zero-external-dependency C++ Slate Named Pipe server
+(`FDccMcpCuaPipeServer`, protocol `dcc-cua.ue-probe.v1`) that starts automatically with the
+plugin across **UE 4.18, 4.26, 5.5, 5.7, 5.8, and 5.9**—including legacy **UE 4.18** builds
+that have neither `PythonScriptPlugin` nor OS UIA accessibility trees:
+
+- **Local-only security boundary**: listens on `\\.\pipe\dcc-cua-ue-<pid>` with
+  `PIPE_REJECT_REMOTE_CLIENTS`, per-PID session token discovery receipts under
+  `%LOCALAPPDATA%\dcc-cua\ue-probes\ue-<pid>.json`, bounded `max_nodes`, one-shot
+  `snapshot_id` + `ref` consumption, and strict input-value redaction (never reads text box
+  values; blocks password controls with `trusted_human_required`).
+- **Compiled Slate UI speed & reliability**: traverses `FSlateApplication::GetInteractiveTopLevelWindows()`
+  on the Game Thread in **1.4–5.6 ms** (exposing 130–151 interactive Slate controls where external
+  Windows UIA sees **0** on UE 4.18), dispatches `click` / `type` in-process without stealing
+  physical cursor focus, and continues working even across non-interactive or locked Windows
+  desktop sessions.
+- **Efficiency vs. traditional Vision CUA**: on a bilingual (`en` / `zh-Hans`) New Level + Actor +
+  7-keyframe Sequencer workflow, end-to-end execution drops from **45–120 s** and
+  **28,000–65,000 vision tokens** down to **0.37–0.57 s** and **~100–800 JSON tokens**
+  (**80×–200× faster, 96%–99% token reduction**).
+- **Environment controls**: set `DCC_MCP_CUA_PIPE_DISABLE=1` to opt out, or override
+  `DCC_MCP_CUA_PIPE_NAME` / `DCC_MCP_CUA_PIPE_TOKEN` for custom harnesses.
+
 ## Agent workflow
 
 AI agents should use the shared gateway through `dcc-mcp-cli`; IDE users may
