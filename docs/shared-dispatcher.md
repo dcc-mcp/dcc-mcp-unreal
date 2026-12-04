@@ -21,7 +21,7 @@ and callback removal is reported as pending until the next tick. Repeated
 close is idempotent. Queued Python work that times out is cancelled before a
 later tick can execute it. A running call remains cooperative.
 
-The declared Core floor, `0.20.13`, already exports the required dispatcher,
+The declared Core floor, `0.22.2`, already exports the required dispatcher,
 native HTTP queue attachment, bridge, and `ChunkedRunner` terminal callback
 APIs. CI exercises that actual published dependency; no Core source overlay
 or new minimum version is required for this adapter change.
