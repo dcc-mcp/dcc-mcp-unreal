@@ -277,18 +277,17 @@ def _embedded_python(engine_root: Path) -> Optional[Path]:
 
 
 def _venv_safe_python_path(value: str | Path) -> Path:
-    """Return an absolute interpreter path without following its own symlink.
+    """Return an absolute interpreter path without following symlinks.
 
     ``Path.resolve()`` follows the ``python`` symlink inside a virtual
     environment (created by ``uv venv`` or a standard POSIX venv) to the base
-    interpreter and drops access to that venv's site-packages. Resolving only
-    the parent directory keeps the final interpreter link (so the venv is
-    preserved) while still honouring directory symlinks and ``..`` with
-    filesystem semantics. Collapsing ``..`` lexically can select the wrong
-    venv on POSIX when a parent directory is a symlink.
+    interpreter and drops access to that venv's site-packages. Lexical
+    normalization with ``os.path.abspath`` keeps the interpreter path inside
+    the venv, so CPython still finds its ``pyvenv.cfg`` and the venv's
+    site-packages, including when a parent directory such as ``bin`` is
+    itself a symlink.
     """
-    path = Path(os.path.expanduser(str(value)))
-    return path.parent.resolve() / path.name
+    return Path(os.path.abspath(os.path.expanduser(str(value))))
 
 
 def _resolve_python(args: argparse.Namespace, engine_root: Path) -> tuple[Path, str]:
@@ -408,8 +407,8 @@ def _validate_target_runtime_probe(runtime: dict[str, Any], python_path: Path) -
             "core_version": core_version,
             "adapter_origin": adapter_origin,
             "core_origin": core_origin,
-            "adapter_distribution_root": str(Path(str(adapter["distribution_root"])).resolve()),
-            "core_distribution_root": str(Path(str(core["distribution_root"])).resolve()),
+            "adapter_distribution_root": str(Path(os.path.abspath(str(adapter["distribution_root"])))),
+            "core_distribution_root": str(Path(os.path.abspath(str(core["distribution_root"])))),
             "plugin_payload": {
                 "root": str(plugin_payload_root),
                 "provenance": payload_provenance,
@@ -553,6 +552,40 @@ def _canonical_record_name(value: object) -> str:
     if any(part in {"", ".", ".."} for part in parts) or "/".join(parts) != value:
         raise ValueError("RECORD path is not a canonical POSIX relative name")
     return value
+
+
+def _runtime_identity_matches(context: dict[str, Any], receipt: dict[str, Any]) -> bool:
+    """Compare a bound runtime with a receipt, tolerating legacy resolved aliases.
+
+    Older receipts recorded the fully resolved interpreter for non-venv
+    aliases. Treat such a receipt as the same runtime only when the selected
+    interpreter resolves to it and neither path is inside a virtual
+    environment, so distinct venv identities never collapse.
+    """
+    runtime = context.get("runtime")
+    recorded = receipt.get("target_runtime")
+    if not isinstance(runtime, dict) or not isinstance(recorded, dict):
+        return False
+    if runtime == recorded:
+        return True
+    selected = str(runtime.get("python_executable") or "")
+    previous = str(recorded.get("python_executable") or "")
+    if not selected or not previous:
+        return False
+    if _venv_config_root(selected) is not None or _venv_config_root(previous) is not None:
+        return False
+    candidate = dict(runtime)
+    candidate["python_executable"] = previous
+    return candidate == recorded and Path(selected).resolve() == Path(previous)
+
+
+def _venv_config_root(interpreter: str) -> Optional[Path]:
+    """Return the venv root whose ``pyvenv.cfg`` governs this interpreter path."""
+    candidate = Path(os.path.abspath(os.path.expanduser(interpreter))).parent
+    for root in (candidate, candidate.parent):
+        if (root / "pyvenv.cfg").is_file():
+            return root
+    return None
 
 
 def _owned_module_origin(identity: dict[str, Any], distribution: str, package: str) -> str:
@@ -1085,7 +1118,7 @@ def _inspect_state(context: dict[str, Any]) -> tuple[str, Optional[dict[str, Any
         "editor": context["editor"],
     }:
         return "partial", receipt, "the receipt identifies another Unreal engine or editor"
-    if receipt.get("target_runtime") != context["runtime"]:
+    if not _runtime_identity_matches(context, receipt):
         return "partial", receipt, "the receipt identifies another target Python runtime"
     matches, reason, has_unreceipted_files = _manifest_matches(plugin_root, receipt)
     if not matches:
@@ -1463,7 +1496,7 @@ def _capture_pending_guard(context: dict[str, Any], receipt: dict[str, Any]) -> 
         _assert_bound_runtime(context["runtime"])
     except LifecycleError as exc:
         raise ValueError(str(exc)) from exc
-    if receipt.get("target_runtime") != context.get("runtime"):
+    if not _runtime_identity_matches(context, receipt):
         raise ValueError("pending target runtime identity changed")
     payload = context["runtime"].get("plugin_payload")
     if not isinstance(payload, dict) or receipt.get("payload_provenance") != payload.get("provenance"):
