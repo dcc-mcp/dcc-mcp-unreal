@@ -270,7 +270,7 @@ def test_install_dry_run_emits_sop_plan_without_writing(tmp_path: Path) -> None:
                 "--dcc-path",
                 str(engine.resolve()),
                 "--python",
-                str(Path(sys.executable).resolve()),
+                str(install_cli._venv_safe_python_path(sys.executable)),
                 "--project",
                 str(project.resolve()),
             ],
@@ -887,7 +887,7 @@ def test_install_rejects_payload_version_mismatch_before_commit(monkeypatch, tmp
         encoding="utf-8",
     )
     runtime = {
-        "python_executable": str(Path(sys.executable).resolve()),
+        "python_executable": str(install_cli._venv_safe_python_path(sys.executable)),
         "python_version": ".".join(map(str, sys.version_info[:3])),
         "adapter_version": install_cli.__version__,
         "core_version": install_cli.MIN_CORE_VERSION,
@@ -932,7 +932,7 @@ def test_install_copies_only_the_target_distribution_payload(monkeypatch, tmp_pa
         )
         (payload / "payload-owner.txt").write_text(marker, encoding="utf-8")
     runtime = {
-        "python_executable": str(Path(sys.executable).resolve()),
+        "python_executable": str(install_cli._venv_safe_python_path(sys.executable)),
         "python_version": ".".join(map(str, sys.version_info[:3])),
         "adapter_version": install_cli.__version__,
         "core_version": install_cli.MIN_CORE_VERSION,
@@ -983,7 +983,7 @@ def test_install_rejects_same_path_payload_replacement_after_preflight(monkeypat
         )
         (root / "same-bytes.txt").write_text("identical\n", encoding="utf-8")
     runtime = {
-        "python_executable": str(Path(sys.executable).resolve()),
+        "python_executable": str(install_cli._venv_safe_python_path(sys.executable)),
         "python_version": ".".join(map(str, sys.version_info[:3])),
         "adapter_version": install_cli.__version__,
         "core_version": install_cli.MIN_CORE_VERSION,
@@ -1045,7 +1045,7 @@ def test_install_rejects_same_path_source_module_replacement_after_preflight(mon
         json.dumps({"FileVersion": 3, "VersionName": install_cli.__version__}), encoding="utf-8"
     )
     runtime = {
-        "python_executable": str(Path(sys.executable).resolve()),
+        "python_executable": str(install_cli._venv_safe_python_path(sys.executable)),
         "python_version": ".".join(map(str, sys.version_info[:3])),
         "adapter_version": install_cli.__version__,
         "core_version": install_cli.MIN_CORE_VERSION,
@@ -1103,7 +1103,7 @@ def test_install_rejects_payload_drift_during_staging(monkeypatch, tmp_path: Pat
     descriptor = payload / "DccMcpUnreal.uplugin"
     descriptor.write_text(json.dumps({"FileVersion": 3, "VersionName": install_cli.__version__}), encoding="utf-8")
     runtime = {
-        "python_executable": str(Path(sys.executable).resolve()),
+        "python_executable": str(install_cli._venv_safe_python_path(sys.executable)),
         "python_version": ".".join(map(str, sys.version_info[:3])),
         "adapter_version": install_cli.__version__,
         "core_version": install_cli.MIN_CORE_VERSION,
@@ -1264,7 +1264,7 @@ def test_target_runtime_rejects_shadow_module_outside_distribution(monkeypatch, 
         "returncode": 0,
         "stdout": json.dumps(
             {
-                "python_executable": str(python_path.resolve()),
+                "python_executable": str(install_cli._venv_safe_python_path(python_path)),
                 "python_version": "3.12.0",
                 "adapter": {
                     "name": "dcc-mcp-unreal",
@@ -1436,7 +1436,7 @@ def _runtime_probe_result(python_path: Path, adapter: dict, core: dict) -> dict:
         "returncode": 0,
         "stdout": json.dumps(
             {
-                "python_executable": str(python_path.resolve()),
+                "python_executable": str(install_cli._venv_safe_python_path(python_path)),
                 "python_version": "3.12.0",
                 "cache_tag": sys.implementation.cache_tag,
                 "adapter": adapter,
