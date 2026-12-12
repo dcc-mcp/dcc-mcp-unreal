@@ -92,3 +92,34 @@ def test_active_server_cannot_silently_change_runtime(monkeypatch, runtime, reus
     else:
         assert server.start_server(ui_control=requested) == "existing"
         assert calls == [True]
+
+
+def test_lookup_returns_only_the_live_local_server_without_starting_it(monkeypatch):
+    import dcc_mcp_unreal.server as server
+    from dcc_mcp_unreal import get_server
+
+    monkeypatch.setattr(server, "_server_instance", None)
+    assert get_server() is None
+    active = types.SimpleNamespace(is_running=False)
+    monkeypatch.setattr(server, "_server_instance", active)
+    assert get_server() is None
+    active.is_running = True
+    assert get_server() is active
+    active.is_running = False
+    assert get_server() is None
+
+
+def test_lookup_cannot_wait_for_a_busy_editor_lifecycle_lock(monkeypatch):
+    import dcc_mcp_unreal.server as server
+
+    class BusyLifecycle:
+        def acquire(self, *, blocking):
+            assert not blocking
+            return False
+
+        def release(self):
+            pytest.fail("Caller must not release a lock it did not acquire")
+
+    monkeypatch.setattr(server, "_server_instance", types.SimpleNamespace(is_running=True))
+    monkeypatch.setattr(server, "_lock", BusyLifecycle())
+    assert server.get_server() is None

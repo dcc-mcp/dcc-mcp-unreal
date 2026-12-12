@@ -277,9 +277,9 @@ def _resolve_instance_id() -> Optional[str]:
     is not yet assigned.
     """
     try:
-        import dcc_mcp_unreal.server as server_mod  # noqa: PLC0415
+        from dcc_mcp_unreal import get_server  # noqa: PLC0415
 
-        server = getattr(server_mod, "_server_instance", None)
+        server = get_server()
         if server is not None:
             instance_id = getattr(server, "instance_id", None)
             if instance_id:

@@ -460,6 +460,21 @@ _server_instance: Optional[UnrealMcpServer] = None
 _lock = threading.Lock()
 
 
+def get_server() -> Optional[UnrealMcpServer]:
+    """Return this editor's running server, without starting or waiting for one.
+
+    A Slate menu callback may run while a startup or shutdown thread holds the
+    lifecycle lock and waits for the editor. Treat that transition as unavailable.
+    """
+    if not _lock.acquire(blocking=False):
+        return None
+    try:
+        server = _server_instance
+        return server if server is not None and server.is_running else None
+    finally:
+        _lock.release()
+
+
 def start_server(
     port: Optional[int] = None,
     server_name: str = _DEFAULT_SERVER_NAME,
