@@ -1,4 +1,4 @@
-"""DCC MCP Unreal — Unreal Engine plugin Python entry point.
+"""DCC Buddy for Unreal Engine — Unreal Engine plugin Python entry point.
 
 This file is automatically executed by Unreal Engine when the plugin is
 loaded, because it is named ``init_unreal.py`` inside the plugin's
@@ -317,10 +317,10 @@ def _set_clipboard_text(text: str) -> None:
 
 
 def _copy_instance_id() -> None:
-    """Copy the DCC MCP instance UUID to the system clipboard."""
+    """Copy the DCC Buddy instance UUID to the system clipboard."""
     instance_id = _resolve_instance_id()
     if not instance_id:
-        _show_notification("DCC MCP: Instance ID not available. Is the server running?")
+        _show_notification("DCC Buddy: Instance ID not available. Is the server running?")
         return
     try:
         _set_clipboard_text(instance_id)
@@ -331,10 +331,10 @@ def _copy_instance_id() -> None:
     try:
         import unreal as ue  # noqa: PLC0415
 
-        ue.log(f"DCC MCP: Instance ID copied to clipboard: {instance_id}")
+        ue.log(f"DCC Buddy: Instance ID copied to clipboard: {instance_id}")
     except Exception:
         pass
-    _show_notification("DCC MCP: Instance ID copied to clipboard")
+    _show_notification("DCC Buddy: Instance ID copied to clipboard")
 
 
 def _show_server_info() -> None:
@@ -392,7 +392,7 @@ def _show_about() -> None:
         f"dcc-mcp-unreal v{VERSION}\n"
         f"Unreal Engine {dcc_version}\n"
         f"Python {sys.version.split()[0]}\n\n"
-        "DCC MCP — AI-driven DCC automation.\n"
+        "DCC Buddy — AI-driven DCC automation.\n"
         "https://github.com/dcc-mcp/dcc-mcp-unreal"
     )
     _show_notification(msg)
@@ -415,14 +415,14 @@ def _restart() -> None:
 
 
 def _register_menus() -> None:
-    """Register DCC MCP entries in the Unreal Editor menu bar.
+    """Register DCC Buddy entries in the Unreal Editor menu bar.
 
-    Creates a top-level "DCC MCP" menu under the main menu bar with items for:
+    Creates a top-level "DCC Buddy" menu under the main menu bar with items for:
     - Copy Instance ID — copy the instance UUID to clipboard
     - Server Info — show instance metadata and server status
     - Show MCP Server URL — display the MCP URL
     - Restart / Stop MCP Server — lifecycle controls
-    - About DCC MCP — version information
+    - About DCC Buddy — version information
 
     Uses ``unreal.ToolMenus`` (UE 5.0+).  Sections provide visual dividers
     between groups.
@@ -439,7 +439,7 @@ def _register_menus() -> None:
             logger.debug("[dcc-mcp-unreal] ToolMenus unavailable; skipping editor menu registration")
             return
 
-        # Add a top-level "DCC MCP" menu under the main menu bar
+        # Add a top-level "DCC Buddy" menu under the main menu bar
         main_menu = tool_menus.extend_menu("MainFrame.MainMenu")
         if main_menu is None:
             logger.debug("[dcc-mcp-unreal] MainFrame.MainMenu unavailable; skipping editor menu registration")
@@ -449,8 +449,8 @@ def _register_menus() -> None:
             owner="DccMcp",
             section_name="",
             name="DccMcp",
-            label="DCC MCP",
-            tool_tip="DCC MCP server controls",
+            label="DCC Buddy",
+            tool_tip="DCC Buddy server controls",
         )
 
         # ── Section: Instance ─────────────────────────────────────────────
@@ -462,7 +462,7 @@ def _register_menus() -> None:
             type=unreal.MultiBlockType.MENU_ENTRY,
         )
         copy_id_entry.set_label(unreal.Text("Copy Instance ID"))
-        copy_id_entry.set_tool_tip(unreal.Text("Copy the DCC MCP instance UUID to clipboard"))
+        copy_id_entry.set_tool_tip(unreal.Text("Copy the DCC Buddy instance UUID to clipboard"))
         copy_id_entry.set_string_command(
             type=unreal.ToolMenuStringCommandType.PYTHON,
             custom_type=unreal.Name(""),
@@ -535,12 +535,12 @@ def _register_menus() -> None:
         # ── Section: About ────────────────────────────────────────────────
         dcc_menu.add_section("DccMcpAbout", unreal.Text("About"))
 
-        # About DCC MCP
+        # About DCC Buddy
         about_entry = unreal.ToolMenuEntry(
             name="DccMcp.About",
             type=unreal.MultiBlockType.MENU_ENTRY,
         )
-        about_entry.set_label(unreal.Text("About DCC MCP"))
+        about_entry.set_label(unreal.Text("About DCC Buddy"))
         about_entry.set_tool_tip(unreal.Text("Show version information"))
         about_entry.set_string_command(
             type=unreal.ToolMenuStringCommandType.PYTHON,
@@ -581,7 +581,7 @@ def _show_notification(message: str) -> None:
         import unreal  # noqa: PLC0415
 
         unreal.EditorDialog.show_message(
-            title="DCC MCP",
+            title="DCC Buddy",
             message=message,
             message_type=unreal.AppMsgType.OK,
         )

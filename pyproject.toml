@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "dcc-mcp-unreal"
 version = "0.3.20"
-description = "Unreal Engine plugin for the DCC Model Context Protocol (MCP) ecosystem — embeds a Streamable HTTP MCP server directly inside Unreal Engine"
+description = "DCC Buddy for Unreal Engine — Edit levels and inspect Unreal Editor projects through MCP"
 authors = [{ name = "Long Hao", email = "hal.long@outlook.com" }]
 readme = "README.md"
 license = { text = "Apache-2.0" }

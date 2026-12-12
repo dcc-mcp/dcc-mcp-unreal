@@ -41,7 +41,7 @@ def _enabled_plugin_names(unreal_module: Any) -> List[str]:
         plugin_library = getattr(unreal_module, "PluginBlueprintLibrary", None)
         getter = getattr(plugin_library, "get_enabled_plugin_names", None)
     if not callable(getter):
-        raise RuntimeError("Enabled plugin discovery is unavailable; update the DCC MCP Unreal plugin")
+        raise RuntimeError("Enabled plugin discovery is unavailable; update the DCC Buddy for Unreal Engine plugin")
     return sorted({str(name) for name in getter()})
 
 

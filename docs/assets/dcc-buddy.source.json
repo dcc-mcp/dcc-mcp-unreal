@@ -1,0 +1,42 @@
+{
+  "product": "DCC Buddy",
+  "host": "unreal",
+  "source": "dcc-mcp/artwork",
+  "revision": "93d5f7b55ddb6877c1e3857d3e64252e6b17d667",
+  "version": "0.2.0-rc.1",
+  "manifest": "studio/adapters/manifest.json",
+  "manifestSha256": "29e3a18cd433cdf2c53e8a2fc39cbd134d61b2cbda1989c59490e35a804f4e74",
+  "assets": [
+    {
+      "path": "docs/assets/dcc-mcp-unreal.svg",
+      "source": "studio/adapters/unreal/lockup-light.svg",
+      "sha256": "c76643275decc14a4fca6675aea7969627aebb2b83a05ea8b48ff105b7d6cfcf"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-unreal-dark.svg",
+      "source": "studio/adapters/unreal/lockup-dark.svg",
+      "sha256": "438da1ac54f7c4b8d9909b059754381955c77a50e6473e7e048cbd7e24770ce3"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-unreal-icon.svg",
+      "source": "studio/adapters/unreal/icon-light.svg",
+      "sha256": "d44b640d4e1e78b613cd85caf21adf8c73ca4fb748e0e5d977bb3ff072760fd5"
+    },
+    {
+      "path": "docs/assets/dcc-buddy-unreal-icon-dark.svg",
+      "source": "studio/adapters/unreal/icon-dark.svg",
+      "sha256": "fd7d2d0b76c55ce87e35d5a845def626c781d904c85f971b7e12b7da2f270980"
+    },
+    {
+      "path": "unreal/plugin/Resources/Icon128.png",
+      "source": "studio/adapters/unreal/icon-dark.svg",
+      "sourceSha256": "fd7d2d0b76c55ce87e35d5a845def626c781d904c85f971b7e12b7da2f270980",
+      "sha256": "71fad9b5e6c3f1dad9ada147cd50242323bb679ab5545fad7be4dce6445b899b",
+      "render": {
+        "engine": "@resvg/resvg-js 2.6.2",
+        "width": 128,
+        "height": 128
+      }
+    }
+  ]
+}

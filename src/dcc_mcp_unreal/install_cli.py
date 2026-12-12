@@ -1199,7 +1199,7 @@ def _readiness_next_step(args: argparse.Namespace, context: dict[str, Any]) -> d
         return _failure_next_step(args, "readiness")
     return {
         "id": "launch-unreal-editor",
-        "description": "Launch the selected Unreal Editor project so its DCC MCP plugin can become ready.",
+        "description": "Launch the selected Unreal Editor project so its DCC Buddy plugin can become ready.",
         "command": [str(editor), str(context["project_file"])],
         "why": "The installed plugin passed static checks, but no typed Unreal readiness probe succeeded.",
     }

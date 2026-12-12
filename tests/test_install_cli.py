@@ -871,7 +871,7 @@ def test_readiness_failure_returns_exact_editor_launch_step(tmp_path: Path) -> N
     assert result["next_steps"] == [
         {
             "id": "launch-unreal-editor",
-            "description": "Launch the selected Unreal Editor project so its DCC MCP plugin can become ready.",
+            "description": "Launch the selected Unreal Editor project so its DCC Buddy plugin can become ready.",
             "command": [str(editor.resolve()), str(project.resolve())],
             "why": "The installed plugin passed static checks, but no typed Unreal readiness probe succeeded.",
         }

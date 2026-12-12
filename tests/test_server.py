@@ -726,7 +726,7 @@ def test_server_publishes_changed_scene_to_gateway_and_resource(monkeypatch):
 
 
 def test_init_unreal_registers_submenu_entries_and_releases_one_shot_tick(monkeypatch):
-    """UE should expose one DCC MCP top-level menu, matching the other DCC hosts."""
+    """UE should expose one DCC Buddy top-level menu, matching the other DCC hosts."""
     callbacks = []
     unregistered = []
     entries = []
@@ -835,8 +835,8 @@ def test_init_unreal_registers_submenu_entries_and_releases_one_shot_tick(monkey
             "owner": "DccMcp",
             "section_name": "",
             "name": "DccMcp",
-            "label": "DCC MCP",
-            "tool_tip": "DCC MCP server controls",
+            "label": "DCC Buddy",
+            "tool_tip": "DCC Buddy server controls",
         }
     ]
     assert entries == [
