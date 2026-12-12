@@ -12,6 +12,8 @@ from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 from typing import Any, Dict, Iterator, Tuple
 
+from dcc_mcp_core import SkillMetadata, ToolDeclaration
+
 from .__version__ import __version__
 
 _EMPTY_SCHEMA = {"type": "object", "properties": {}, "additionalProperties": False}
@@ -96,7 +98,7 @@ NATIVE_TOOL_SPECS: Tuple[Dict[str, Any], ...] = (
     },
     {
         "name": "unreal_level__get_level_info",
-        "description": "Read the active level name and Unreal Engine version.",
+        "description": "Read the active level name, live Actor count and Unreal Engine version.",
         "schema": _EMPTY_SCHEMA,
         "read_only": True,
         "destructive": False,
@@ -185,6 +187,37 @@ NATIVE_TOOL_SPECS: Tuple[Dict[str, Any], ...] = (
 )
 
 
+def _native_skills() -> Iterator[SkillMetadata]:
+    """Build script-free catalog entries from the C++ bridge allowlist."""
+    skills: dict[str, list[ToolDeclaration]] = {}
+    for spec in NATIVE_TOOL_SPECS:
+        prefix, action = spec["name"].split("__", 1)
+        tool = ToolDeclaration(
+            name=action,
+            description=spec["description"],
+            input_schema=json.dumps(spec["schema"]),
+            read_only=spec["read_only"],
+            destructive=spec["destructive"],
+            execution="sync",
+            timeout_hint_secs=120,
+            thread_affinity="main",
+            enforce_thread_affinity=True,
+        )
+        # Core exposes MCP hints separately from the declaration's flags.
+        tool.annotations = {"readOnlyHint": spec["read_only"], "destructiveHint": spec["destructive"]}
+        skills.setdefault(prefix.replace("_", "-"), []).append(tool)
+
+    for name, tools in skills.items():
+        yield SkillMetadata(
+            name=name,
+            description=f"Native Unreal Engine tools for {name}.",
+            dcc="unreal",
+            version=__version__,
+            tags=["native"],
+            tools=tools,
+        )
+
+
 @contextmanager
 def native_discovery_server() -> Iterator[str]:
     """Run an isolated MCP endpoint that advertises native bridge schemas."""
@@ -201,27 +234,12 @@ def native_discovery_server() -> Iterator[str]:
             enable_job_persistence=False,
             enable_telemetry=False,
         )
-        for spec in NATIVE_TOOL_SPECS:
-            tags = ["native", "read-only" if spec["read_only"] else "write"]
-            if spec["destructive"]:
-                tags.append("destructive")
-            server.registry.register(
-                name=spec["name"],
-                description=spec["description"],
-                category="native",
-                tags=tags,
-                dcc="unreal",
-                version=__version__,
-                input_schema=json.dumps(spec["schema"]),
-                source_file="",
-                execution="sync",
-                timeout_hint_secs=120,
-                thread_affinity="main",
-                enforce_thread_affinity=True,
-            )
-
-        handle = server.start()
         try:
+            # Gateway load_skill resolves the catalog, not standalone registry rows.
+            for skill in _native_skills():
+                if not server.load_skill_object(skill):
+                    raise RuntimeError(f"Failed to load native skill {skill.name}")
+            handle = server.start()
             yield handle.mcp_url()
         finally:
             server.stop()
