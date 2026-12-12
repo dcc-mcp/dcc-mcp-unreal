@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import subprocess
 import sys
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Iterator, Optional, Sequence
 
@@ -54,17 +54,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     # The native plugin hides this wrapper, but Windows does not propagate that
     # policy to the nested console executable. Keep sidecars console-free while
     # preserving foreground commands and inherited protocol/diagnostic streams.
-    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if _is_unreal_sidecar(arguments) else 0
-    if not _is_unreal_sidecar(arguments) or "--discovery-mcp-url" in arguments:
-        return subprocess.call([server, *arguments], creationflags=creationflags)
-
-    try:
-        with _native_discovery() as discovery_url:
-            return subprocess.call(
-                [server, *arguments, "--discovery-mcp-url", discovery_url], creationflags=creationflags
-            )
-    except Exception as exc:
-        print("Native tool discovery failed; starting dispatch-only sidecar: {}".format(exc), file=sys.stderr)
+    sidecar = _is_unreal_sidecar(arguments)
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sidecar else 0
+    explicit_discovery = any(arg.partition("=")[0] == "--discovery-mcp-url" for arg in arguments)
+    with ExitStack() as resources:
+        if sidecar and not explicit_discovery:
+            # Only discovery setup can fall back. A child launch or teardown
+            # failure must never replay the process with a second command.
+            try:
+                url = resources.enter_context(_native_discovery())
+            except Exception as exc:
+                print("Native tool discovery failed; starting dispatch-only sidecar: {}".format(exc), file=sys.stderr)
+            else:
+                arguments.extend(["--discovery-mcp-url", url])
         return subprocess.call([server, *arguments], creationflags=creationflags)
 
 
