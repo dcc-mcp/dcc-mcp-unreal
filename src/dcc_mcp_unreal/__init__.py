@@ -53,13 +53,14 @@ from dcc_mcp_unreal.api import (
 )
 from dcc_mcp_unreal.capabilities import UNREAL_CAPABILITIES_DICT, unreal_capabilities
 from dcc_mcp_unreal.compatibility import unreal_compatibility
-from dcc_mcp_unreal.server import UnrealMcpServer, start_server, stop_server
+from dcc_mcp_unreal.server import UnrealMcpServer, get_server, start_server, stop_server
 from dcc_mcp_unreal.verified_effect import verified_effect_result
 
 __all__ = [
     "__version__",
     # Server
     "UnrealMcpServer",
+    "get_server",
     "start_server",
     "stop_server",
     # Core result helpers
