@@ -1,6 +1,11 @@
 # Install dcc-mcp-unreal
 
-This runbook installs, verifies, upgrades, and removes the DCC-MCP project
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-unreal-icon-dark.svg">
+  <img align="right" src="docs/assets/dcc-buddy-unreal-icon.svg" width="32" height="32" alt="">
+</picture>
+
+This runbook installs, verifies, upgrades, and removes the DCC Buddy project
 plugin for Unreal Engine. The `dcc-mcp-unreal` command is plan-first and writes
 only after `--yes` is present.
 

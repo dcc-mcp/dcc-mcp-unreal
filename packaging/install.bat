@@ -201,7 +201,7 @@ echo.
 if "%INSTALL_MODE%"=="project" (
     echo   Next steps:
     echo   1. Open "%UPROJECT_FILE%" in Unreal Editor
-    echo   2. Edit ^> Plugins ^> search "DCC MCP Unreal"
+    echo   2. Edit ^> Plugins ^> search "DCC Buddy for Unreal Engine"
     echo   3. Enable the plugin and restart the editor
     echo   4. In the Python console, run:
     echo      import dcc_mcp_unreal
@@ -209,7 +209,7 @@ if "%INSTALL_MODE%"=="project" (
 ) else (
     echo   Next steps:
     echo   1. Open any project in Unreal Editor
-    echo   2. Edit ^> Plugins ^> search "DCC MCP Unreal"
+    echo   2. Edit ^> Plugins ^> search "DCC Buddy for Unreal Engine"
     echo   3. Enable the plugin and restart the editor
 )
 echo.

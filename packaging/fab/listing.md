@@ -1,10 +1,10 @@
-# DCC MCP Unreal - AI Editor Tools
+# DCC Buddy for Unreal Engine - AI Editor Tools
 
 ## Listing fields
 
 | Field | Value |
 | --- | --- |
-| Title | DCC MCP Unreal - AI Editor Tools |
+| Title | DCC Buddy for Unreal Engine - AI Editor Tools |
 | Price | Free |
 | Category | Tools & Plugins / Engine Tools |
 | Distribution | Unreal Engine code plugin |
@@ -25,7 +25,7 @@ the open Model Context Protocol.
 
 Bring your AI assistant into your Unreal Editor workflow.
 
-DCC MCP Unreal connects MCP-compatible assistants such as Claude, Cursor and
+DCC Buddy for Unreal Engine connects MCP-compatible assistants such as Claude, Cursor and
 Codex to Unreal Editor through a local Streamable HTTP MCP server. Use typed
 tools to inspect a project, work with actors and assets, author Blueprints,
 materials and cinematics, and validate changes through editor automation.
@@ -41,7 +41,7 @@ tool catalog at once.
 
 **Build workflows across your DCC pipeline.**
 
-The optional DCC MCP gateway and CLI can discover multiple application
+The optional DCC Buddy gateway and CLI can discover multiple application
 instances and route tools through the shared DCC MCP ecosystem. These
 companions are distributed separately. You can also connect a compatible
 assistant directly to the plugin's reported MCP address.
@@ -62,8 +62,8 @@ external service costs depend on the tools you choose.
 **Getting started**
 
 1. Install the plugin for your Unreal Engine version.
-2. Enable DCC MCP Unreal and the engine's Python Editor Script Plugin.
-3. Restart the editor and inspect the DCC MCP menu or Output Log for the
+2. Enable DCC Buddy for Unreal Engine and the engine's Python Editor Script Plugin.
+3. Restart the editor and inspect the DCC Buddy menu or Output Log for the
    server address.
 4. Configure your MCP-compatible assistant and start by inspecting the actors
    in the current level.
@@ -87,7 +87,7 @@ Support: https://github.com/dcc-mcp/dcc-mcp-unreal/issues
   extension. License notices and dependency source links are included.
 - Optional engine plugins: Niagara and any other engine plugins required by
   the specific editor workflow you invoke.
-- Optional external companions: DCC MCP gateway, CLI, native sidecar and
+- Optional external companions: DCC Buddy gateway, CLI, native sidecar and
   DCC-CUA. They are not included in this Fab package; embedded MCP operation
   does not require a separate sidecar.
 - The server runs locally. Your assistant's configured AI provider can receive
