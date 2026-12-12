@@ -3,7 +3,14 @@
 #include "CoreTypes.h"
 #include "Runtime/Launch/Resources/Version.h"
 
+// UE 5.8+ redefines PLATFORM_64BITS as a deprecation token sequence that is
+// not a constant expression in #if. Only expand it on UE 4.x, where it is a
+// plain integer; the identity sidecar is a UE 4.18 Win64-only feature.
+#if ENGINE_MAJOR_VERSION == 4
 #define DCC_MCP_WITH_UE418_IDENTITY (ENGINE_MAJOR_VERSION == 4 && ENGINE_MINOR_VERSION == 18 && PLATFORM_WINDOWS && PLATFORM_64BITS && WITH_EDITOR)
+#else
+#define DCC_MCP_WITH_UE418_IDENTITY 0
+#endif
 #if DCC_MCP_WITH_UE418_IDENTITY
 #include "IDccMcpUnrealIdentity418.h"
 #include "Async/AsyncWork.h"
