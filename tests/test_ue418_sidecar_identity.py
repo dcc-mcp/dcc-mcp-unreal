@@ -307,3 +307,79 @@ def test_ue418_interpreter_is_explicit_isolated_and_single_launch(native, tmp_pa
         assert len(invocations) == 1
     finally:
         native.stop()
+
+
+@pytest.mark.skipif(
+    not os.environ.get("DCC_MCP_TEST_UE418_SIDECAR_SCRIPT"),
+    reason="requires an explicit verified external CPython sidecar kit",
+)
+def test_real_isolated_python_launcher_owns_the_registered_server(native, tmp_path):
+    """The broker verifies the actual server PID behind a real, separate interpreter."""
+    entry = Path(os.environ["DCC_MCP_TEST_UE418_SIDECAR_SCRIPT"])
+    python = Path(os.environ["DCC_MCP_TEST_UE418_PYTHON"])
+    server = entry.with_name("dcc-mcp-server.exe")
+    assert entry.is_absolute() and entry.name == "dcc_mcp_unreal_sidecar.py"
+    assert entry.is_file() and python.is_file() and server.is_file()
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    kernel.CreateJobObjectW.restype = ctypes.c_void_p
+    kernel.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    kernel.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    with ExitStack() as stack:
+        # The job contains only this test's launcher and any server that it creates.
+        job = kernel.CreateJobObjectW(None, None)
+        assert job
+        stack.callback(kernel.CloseHandle, job)
+        with socket.socket() as reservation:
+            reservation.bind(("127.0.0.1", 0))
+            port = str(reservation.getsockname()[1])
+        args = ["gateway", "--port", port, "--remote-port", "0", "--no-admin", "--gateway-idle-timeout-secs", "45"]
+        gateway = stack.enter_context(_child(server, args, tmp_path))
+        listener = stack.enter_context(socket.socket())
+        listener.bind(("127.0.0.1", 0))
+        listener.listen(2)
+        rpc_port = listener.getsockname()[1]
+        launches = []
+        attempts = []
+        prefix = f'-I -B -S "{entry}" '
+
+        @SPAWN
+        def launch(command):
+            attempts.append(command)
+            if not command.startswith(prefix):
+                return 0
+            arguments = command[len(prefix) :].split()
+            arguments += ["--no-ensure-gateway", "--gateway-port", "0"]
+            wrapper = stack.enter_context(_child(python, ["-I", "-B", "-S", str(entry), *arguments], tmp_path))
+            if not kernel.AssignProcessToJobObject(job, int(wrapper._handle)):
+                return 0
+            stack.callback(kernel.TerminateJobObject, job, 0)
+            launches.append((wrapper, arguments[arguments.index("--instance-id") + 1]))
+            return wrapper.pid
+
+        stack.callback(native.stop)
+        native.start_python(rpc_port, port, str(python), str(entry), launch)
+        assert len(attempts) == len(launches) == 1
+        wrapper, expected = launches[0]
+        deadline = time.monotonic() + 20
+        while True:
+            assert gateway.poll() is None and wrapper.poll() is None
+            assert time.monotonic() < deadline, "no live registration from the trusted script"
+            try:
+                rows = [row for row in _instances(port) if row["instance_id"] == expected]
+            except OSError:
+                rows = []
+            if len(rows) == 1 and rows[0]["dispatch"]["ready"]:
+                break
+            time.sleep(0.08)
+        row = rows[0]
+        assert row["host_pid"] == os.getpid()
+        assert row["pid"] not in (wrapper.pid, gateway.pid, os.getpid())
+        assert row["metadata"]["host_rpc_uri"] == f"qtserver://127.0.0.1:{rpc_port}"
+        assert row["discovery_mcp_url"].startswith("http://127.0.0.1:")
+        assert not native.poll(0, False)
+        assert native.poll(0.6, False) == expected
+        assert len(attempts) == 1
+        native.stop()
+        print("Confirmed script-backed owner PID", row["pid"], "launcher", wrapper.pid, "instance", expected)
