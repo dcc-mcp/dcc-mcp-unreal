@@ -427,8 +427,15 @@ private:
 			: FString::Printf(TEXT("/Script/Engine.%s"), *Type);
 		UClass* ComponentClass = StaticLoadClass(UActorComponent::StaticClass(), nullptr, *ComponentClassPath);
 		if (!ComponentClass) return SendError(Id, TEXT("class-not-found"), FString::Printf(TEXT("Unable to load component type %s"), *Type));
-		USCS_Node* Node = Blueprint->SimpleConstructionScript->CreateNode(ComponentClass, FName(*Args->GetStringField(TEXT("component_name"))));
-		Blueprint->SimpleConstructionScript->AddNode(Node);
+		// Blueprints without a construction script (for example Animation
+		// Blueprints) have no SimpleConstructionScript. Full class paths can
+		// reach this handler for such Blueprints, so fail explicitly instead
+		// of dereferencing a null pointer and crashing the editor.
+		USimpleConstructionScript* SCS = Blueprint->SimpleConstructionScript;
+		if (!SCS) return SendError(Id, TEXT("scs-unavailable"), TEXT("Blueprint has no SimpleConstructionScript; components require an Actor Blueprint"));
+		USCS_Node* Node = SCS->CreateNode(ComponentClass, FName(*Args->GetStringField(TEXT("component_name"))));
+		if (!Node) return SendError(Id, TEXT("create-failed"), TEXT("Unable to create the Blueprint component"));
+		SCS->AddNode(Node);
 		if (!SaveBlueprint(Blueprint)) return SendError(Id, TEXT("save-failed"), TEXT("Blueprint save was cancelled or failed"));
 		TSharedRef<FJsonObject> Data = MakeShareable(new FJsonObject());
 		Data->SetStringField(TEXT("component_name"), Node->GetVariableName().ToString());

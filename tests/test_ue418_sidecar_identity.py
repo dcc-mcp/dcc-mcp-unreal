@@ -53,6 +53,18 @@ def test_identity_gate_never_expands_deprecated_macro_on_ue5():
     assert MODULE_CPP.read_text(encoding="utf-8").count("#if DCC_MCP_WITH_UE418_IDENTITY") == 3
 
 
+def test_add_component_checks_construction_script():
+    """Blueprints without SCS (for example Animation Blueprints) must not
+    crash the editor when full component class paths reach the handler."""
+    module = MODULE_CPP.read_text(encoding="utf-8")
+    function = module[module.index("void AddBlueprintComponent(") : module.index("void CompileBlueprint(")]
+    assert "USimpleConstructionScript* SCS = Blueprint->SimpleConstructionScript;" in function
+    assert "if (!SCS) return SendError" in function
+    assert "SCS->CreateNode(" in function
+    assert "SCS->AddNode(" in function
+    assert "Blueprint->SimpleConstructionScript->" not in function
+
+
 @pytest.fixture(scope="module")
 def native(tmp_path_factory):
     if sys.platform != "win32" or not shutil.which("cl.exe"):
