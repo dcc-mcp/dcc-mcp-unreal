@@ -136,6 +136,39 @@ def test_sidecar_is_hidden_even_when_discovery_fails(monkeypatch, tmp_path, disc
     assert observed == [{"creationflags": 0x08000000}]
 
 
+@pytest.mark.parametrize("failure", ["launch", "cleanup"])
+def test_sidecar_is_never_launched_twice_after_discovery(monkeypatch, tmp_path, failure):
+    @contextmanager
+    def discovery():
+        yield "http://127.0.0.1:3987/mcp"
+        if failure == "cleanup":
+            raise RuntimeError("cleanup failed")
+
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        if failure == "launch":
+            raise RuntimeError("launch failed")
+        return 0
+
+    monkeypatch.setattr(_standalone_entry, "_server_binary", lambda *_args: tmp_path / "server")
+    monkeypatch.setattr(_standalone_entry, "_native_discovery", discovery)
+    monkeypatch.setattr(_standalone_entry.subprocess, "call", run)
+    with pytest.raises(RuntimeError, match=failure):
+        _standalone_entry.main(["launcher", "sidecar", "--dcc", "unreal"])
+    assert len(calls) == 1
+
+
+def test_equals_form_discovery_url_is_forwarded_once(monkeypatch, tmp_path):
+    monkeypatch.setattr(_standalone_entry, "_server_binary", lambda *_args: tmp_path / "server")
+    calls = []
+    monkeypatch.setattr(_standalone_entry.subprocess, "call", lambda command, **kwargs: calls.append(command) or 0)
+    args = ["sidecar", "--dcc=unreal", "--discovery-mcp-url=http://127.0.0.1:4321/mcp"]
+    assert _standalone_entry.main(["launcher", *args]) == 0
+    assert calls == [[str(tmp_path / "server"), *args]]
+
+
 def test_foreground_command_preserves_console_semantics(monkeypatch, tmp_path):
     observed = []
     monkeypatch.setattr(_standalone_entry, "_server_binary", lambda *_args: tmp_path / "server")
