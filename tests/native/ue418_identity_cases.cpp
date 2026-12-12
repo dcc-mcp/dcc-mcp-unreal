@@ -8,6 +8,16 @@ PROBE void start(int32 boundPort, const wchar_t* port, decltype(FPlatformProcess
     StartSidecar(boundPort);
 }
 
+PROBE void start_python(int32 boundPort, const wchar_t* port, const wchar_t* interpreter,
+                        const wchar_t* script, decltype(FPlatformProcess::spawn) spawn)
+{
+    Interpreter = interpreter;
+    PythonEntry = script;
+    start(boundPort, port, spawn);
+    Interpreter = FString();
+    PythonEntry = FString();
+}
+
 PROBE const wchar_t* poll(double seconds, bool paused)
 {
     FPlatformTime::now += seconds;

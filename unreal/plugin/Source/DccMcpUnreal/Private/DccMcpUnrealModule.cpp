@@ -122,7 +122,8 @@ private:
 			TEXT("sidecar --dcc unreal --host-rpc %s --watch-pid %u --display-name UnrealEditor --adapter-version 0.2.0"),
 			*HostRpc, FPlatformProcess::GetCurrentProcessId());
 #if DCC_MCP_WITH_UE418_IDENTITY
-		if (!Sidecar.Start(Executable, Args, HostRpc, GetEnvironmentVariable(TEXT("DCC_MCP_GATEWAY_PORT"))))
+		const FString Entry = GetEnvironmentVariable(TEXT("DCC_MCP_UNREAL_SIDECAR_SCRIPT"));
+		if (!Sidecar.Start(Executable, Args, HostRpc, GetEnvironmentVariable(TEXT("DCC_MCP_GATEWAY_PORT")), Entry))
 			UE_LOG(LogDccMcpUnreal, Error, TEXT("Failed to launch %s"), *Executable);
 #else
 		Sidecar = FPlatformProcess::CreateProc(*Executable, *Args, true, true, true, nullptr, 0, nullptr, nullptr);

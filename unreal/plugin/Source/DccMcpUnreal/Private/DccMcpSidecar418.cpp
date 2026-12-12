@@ -3,6 +3,7 @@
 #if DCC_MCP_WITH_UE418_IDENTITY
 #include "HAL/PlatformTime.h"
 #include "Json.h"
+#include <string>
 #include "Windows/AllowWindowsPlatformTypes.h"
 #include <objbase.h>
 #include <winhttp.h>
@@ -17,6 +18,24 @@ namespace
 {
 	constexpr double MaxSampleAge = 2.0;
 	constexpr double RefreshInterval = 0.5;
+
+	// An explicitly selected system interpreter can own the launcher when a
+	// frozen distribution is unavailable. There is no command shell or PATH lookup.
+	bool IsLocalFile(const FString& Input, const wchar_t* Expected)
+	{
+		const std::wstring Path(*Input);
+		if (Path.size() < 4 || Path.size() >= 1023 || Path[1] != L':' ||
+			(Path[2] != L'/' && Path[2] != L'\\') ||
+			Path.find_first_of(L"\r\n\t\"") != std::wstring::npos ||
+			Path.find(L':', 2) != std::wstring::npos) return false;
+		const wchar_t Drive[] = { Path[0], L':', L'\\', 0 };
+		if (::GetDriveTypeW(Drive) != DRIVE_FIXED) return false;
+		const size_t Leaf = Path.find_last_of(L"/\\") + 1;
+		if (_wcsicmp(Path.c_str() + Leaf, Expected)) return false;
+		const DWORD Attributes = ::GetFileAttributesW(Path.c_str());
+		return Attributes != INVALID_FILE_ATTRIBUTES &&
+			!(Attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT));
+	}
 
 	uint16 ParseGatewayPort(const FString& Value)
 	{
@@ -173,7 +192,7 @@ void FLookup::DoWork()
 	}
 }
 
-bool FSidecar::Start(const FString& Executable, const FString& Args, const FString& HostRpc, const FString& GatewayPort)
+bool FSidecar::Start(const FString& Executable, const FString& Args, const FString& HostRpc, const FString& GatewayPort, const FString& Entry)
 {
 	Stop();
 	// Preserve the Windows GUID field order. UE 4.18 formats four uint32 words.
@@ -184,7 +203,12 @@ bool FSidecar::Start(const FString& Executable, const FString& Args, const FStri
 	Launch.EditorPid = FPlatformProcess::GetCurrentProcessId();
 	Launch.HostRpc = HostRpc;
 	Launch.GatewayPort = ParseGatewayPort(GatewayPort);
-	const FString Command = Args + TEXT(" --instance-id ") + Launch.InstanceId;
+	FString Command = Args + TEXT(" --instance-id ") + Launch.InstanceId;
+	if (!Entry.IsEmpty())
+	{
+		if (!IsLocalFile(Executable, L"python.exe") || !IsLocalFile(Entry, L"dcc_mcp_unreal_sidecar.py")) return false;
+		Command = FString(TEXT("-I -B -S \"")) + Entry + TEXT("\" ") + Command;
+	}
 	Launcher = FPlatformProcess::CreateProc(*Executable, *Command, true, true, true, &Launch.LauncherPid, 0, nullptr, nullptr);
 	if (!Launcher.IsValid()) return false;
 	if (Launch.LauncherPid && Launch.GatewayPort)

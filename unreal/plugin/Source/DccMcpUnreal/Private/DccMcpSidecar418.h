@@ -42,7 +42,7 @@ namespace DccMcp418
 	class FSidecar final : public IDccMcpUnrealIdentity418
 	{
 	public:
-		bool Start(const FString& Executable, const FString& Args, const FString& HostRpc, const FString& GatewayPort);
+		bool Start(const FString& Executable, const FString& Args, const FString& HostRpc, const FString& GatewayPort, const FString& Entry);
 		void Stop();
 
 	private:

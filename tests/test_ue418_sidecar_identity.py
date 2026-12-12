@@ -57,7 +57,11 @@ def native(tmp_path_factory):
             "using namespace DccMcp418;",
             "static FSidecar Sidecar;",
             "static FString GatewayPort;",
+            "static FString Interpreter;",
+            "static FString PythonEntry;",
             "static FString GetEnvironmentVariable(const TCHAR* name) {",
+            '    if (!wcscmp(name, L"DCC_MCP_SERVER_EXECUTABLE")) return Interpreter;',
+            '    if (!wcscmp(name, L"DCC_MCP_UNREAL_SIDECAR_SCRIPT")) return PythonEntry;',
             '    return !wcscmp(name, L"DCC_MCP_GATEWAY_PORT") ? GatewayPort : FString();',
             "}",
             "#define UE_LOG(...) ((void)0)",
@@ -89,6 +93,8 @@ def native(tmp_path_factory):
     string = ctypes.c_wchar_p
     lib.start.argtypes = [ctypes.c_int32, string, SPAWN]
     lib.start.restype = None
+    lib.start_python.argtypes = [ctypes.c_int32, string, string, string, SPAWN]
+    lib.start_python.restype = None
     lib.poll.argtypes = [ctypes.c_double, ctypes.c_bool]
     lib.poll.restype = string
     lib.stop.restype = None
@@ -265,3 +271,39 @@ def test_ue418_real_gateway_handoff(native, tmp_path, launcher):
         assert not native.poll(0, False)
         native.stop()
         assert not native.poll(0, False)
+
+
+def test_ue418_interpreter_is_explicit_isolated_and_single_launch(native, tmp_path):
+    """Inspect the native argument vector. No interpreter or editor is started here."""
+    invocations = []
+    interpreter = tmp_path / "Python" / "python.exe"
+    interpreter.parent.mkdir()
+    interpreter.touch()
+    entry = tmp_path / "Studio tools" / "dcc_mcp_unreal_sidecar.py"
+    entry.parent.mkdir()
+    entry.touch()
+
+    @SPAWN
+    def capture(command):
+        invocations.append(command)
+        return os.getpid()
+
+    try:
+        native.start_python(17001, "9765", str(interpreter), str(entry), capture)
+        assert len(invocations) == 1
+        assert invocations[0].startswith(
+            f'-I -B -S "{entry}" sidecar --dcc unreal --host-rpc qtserver://127.0.0.1:17001 '
+        )
+        assert str(UUID(invocations[0].split("--instance-id ")[-1]))
+        for exe, path in (
+            ("python.exe", str(entry)),
+            (str(interpreter), "dcc_mcp_unreal_sidecar.py"),
+            (str(interpreter), str(entry.with_name("wrong.py"))),
+            (str(interpreter), str(entry) + '" --version'),
+            (str(interpreter), str(entry.with_name("missing") / entry.name)),
+            (str(entry), str(entry)),
+        ):
+            native.start_python(17001, "9765", exe, path, capture)
+        assert len(invocations) == 1
+    finally:
+        native.stop()
