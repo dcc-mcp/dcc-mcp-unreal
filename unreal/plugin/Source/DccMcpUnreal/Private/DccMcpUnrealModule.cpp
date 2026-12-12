@@ -1,6 +1,7 @@
 #include "DccMcpCuaPipeServer.h"
 #include "Editor.h"
 #include "Runtime/Launch/Resources/Version.h"
+#include "DccMcpSidecar418.h"
 #if ENGINE_MAJOR_VERSION >= 5
 #include "AssetRegistry/AssetRegistryModule.h"
 #else
@@ -93,7 +94,11 @@ public:
 		}
 		CloseSocket(Client);
 		CloseSocket(Listener);
+#if DCC_MCP_WITH_UE418_IDENTITY
+		Sidecar.Stop();
+#else
 		if (Sidecar.IsValid()) FPlatformProcess::TerminateProc(Sidecar, true);
+#endif
 	}
 
 private:
@@ -112,11 +117,18 @@ private:
 	{
 		FString Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_EXECUTABLE"));
 		if (Executable.IsEmpty()) Executable = TEXT("dcc-mcp-server.exe");
+		const FString HostRpc = FString::Printf(TEXT("qtserver://127.0.0.1:%d"), BoundPort);
 		const FString Args = FString::Printf(
-			TEXT("sidecar --dcc unreal --host-rpc qtserver://127.0.0.1:%d --watch-pid %u --display-name UnrealEditor --adapter-version 0.2.0"),
-			BoundPort, FPlatformProcess::GetCurrentProcessId());
+			TEXT("sidecar --dcc unreal --host-rpc %s --watch-pid %u --display-name UnrealEditor --adapter-version 0.2.0"),
+			*HostRpc, FPlatformProcess::GetCurrentProcessId());
+#if DCC_MCP_WITH_UE418_IDENTITY
+		const FString Entry = GetEnvironmentVariable(TEXT("DCC_MCP_UNREAL_SIDECAR_SCRIPT"));
+		if (!Sidecar.Start(Executable, Args, HostRpc, GetEnvironmentVariable(TEXT("DCC_MCP_GATEWAY_PORT")), Entry))
+			UE_LOG(LogDccMcpUnreal, Error, TEXT("Failed to launch %s"), *Executable);
+#else
 		Sidecar = FPlatformProcess::CreateProc(*Executable, *Args, true, true, true, nullptr, 0, nullptr, nullptr);
 		if (!Sidecar.IsValid()) UE_LOG(LogDccMcpUnreal, Error, TEXT("Failed to launch %s"), *Executable);
+#endif
 	}
 
 	bool Tick(float)
@@ -299,9 +311,18 @@ private:
 
 	void SendLevelInfo(const FString& Id)
 	{
-		TSharedRef<FJsonObject> Data = MakeShareable(new FJsonObject());
+		check(IsInGameThread());
 		UWorld* World = EditorWorld();
-		Data->SetStringField(TEXT("level_name"), World ? World->GetMapName() : TEXT(""));
+		if (!World) return SendError(Id, TEXT("world-unavailable"), TEXT("No active editor world"));
+		// Match the live iterator used by list_actors. UE 4.18's
+		// GetActorCount() includes empty slots after actor removal.
+		int32 Count = 0;
+		for (TActorIterator<AActor> It(World); It; ++It) ++Count;
+		TSharedRef<FJsonObject> Data = MakeShareable(new FJsonObject());
+		Data->SetBoolField(TEXT("success"), true);
+		Data->SetStringField(TEXT("request_id"), Id);
+		Data->SetStringField(TEXT("level_name"), World->GetMapName());
+		Data->SetNumberField(TEXT("actor_count"), Count);
 		Data->SetStringField(TEXT("engine_version"), FEngineVersion::Current().ToString());
 		SendResult(Id, Data);
 	}
@@ -401,10 +422,20 @@ private:
 		UBlueprint* Blueprint = LoadBlueprint(Args->GetStringField(TEXT("blueprint_name")));
 		if (!Blueprint) return SendError(Id, TEXT("blueprint-not-found"), TEXT("Blueprint was not found"));
 		const FString Type = Args->GetStringField(TEXT("component_type"));
-		UClass* ComponentClass = StaticLoadClass(UActorComponent::StaticClass(), nullptr, *FString::Printf(TEXT("/Script/Engine.%s"), *Type));
+		const FString ComponentClassPath = Type.StartsWith(TEXT("/"))
+			? Type
+			: FString::Printf(TEXT("/Script/Engine.%s"), *Type);
+		UClass* ComponentClass = StaticLoadClass(UActorComponent::StaticClass(), nullptr, *ComponentClassPath);
 		if (!ComponentClass) return SendError(Id, TEXT("class-not-found"), FString::Printf(TEXT("Unable to load component type %s"), *Type));
-		USCS_Node* Node = Blueprint->SimpleConstructionScript->CreateNode(ComponentClass, FName(*Args->GetStringField(TEXT("component_name"))));
-		Blueprint->SimpleConstructionScript->AddNode(Node);
+		// Blueprints without a construction script (for example Animation
+		// Blueprints) have no SimpleConstructionScript. Full class paths can
+		// reach this handler for such Blueprints, so fail explicitly instead
+		// of dereferencing a null pointer and crashing the editor.
+		USimpleConstructionScript* SCS = Blueprint->SimpleConstructionScript;
+		if (!SCS) return SendError(Id, TEXT("scs-unavailable"), TEXT("Blueprint has no SimpleConstructionScript; components require an Actor Blueprint"));
+		USCS_Node* Node = SCS->CreateNode(ComponentClass, FName(*Args->GetStringField(TEXT("component_name"))));
+		if (!Node) return SendError(Id, TEXT("create-failed"), TEXT("Unable to create the Blueprint component"));
+		SCS->AddNode(Node);
 		if (!SaveBlueprint(Blueprint)) return SendError(Id, TEXT("save-failed"), TEXT("Blueprint save was cancelled or failed"));
 		TSharedRef<FJsonObject> Data = MakeShareable(new FJsonObject());
 		Data->SetStringField(TEXT("component_name"), Node->GetVariableName().ToString());
@@ -494,7 +525,11 @@ private:
 	FSocket* Listener = nullptr;
 	FSocket* Client = nullptr;
 	TArray<uint8> ReceiveBuffer;
+#if DCC_MCP_WITH_UE418_IDENTITY
+	DccMcp418::FSidecar Sidecar;
+#else
 	FProcHandle Sidecar;
+#endif
 #if ENGINE_MAJOR_VERSION >= 5
 	FTSTicker::FDelegateHandle TickHandle;
 #else
