@@ -41,9 +41,7 @@ def test_identity_gate_never_expands_deprecated_macro_on_ue5():
     """UE 5.8+ redefines PLATFORM_64BITS with a token sequence that is invalid
     in #if; expanding it through the compound gate raises fatal C1017 in UBT."""
     private = PRIVATE.read_text(encoding="utf-8")
-    private_code = [
-        line for line in private.splitlines() if not line.lstrip().startswith("//")
-    ]
+    private_code = [line for line in private.splitlines() if not line.lstrip().startswith("//")]
     # The gate macro must short-circuit to 0 on UE 5.x before PLATFORM_64BITS
     # is expanded inside a macro body (which raises fatal C1017 in UBT).
     assert "#if ENGINE_MAJOR_VERSION == 4" in private_code
@@ -52,9 +50,7 @@ def test_identity_gate_never_expands_deprecated_macro_on_ue5():
         i for i, line in enumerate(private_code) if "PLATFORM_64BITS" in line
     )
     # All three #if sites in the module consume the now-safe gate macro.
-    assert MODULE_CPP.read_text(encoding="utf-8").count(
-        "#if DCC_MCP_WITH_UE418_IDENTITY"
-    ) == 3
+    assert MODULE_CPP.read_text(encoding="utf-8").count("#if DCC_MCP_WITH_UE418_IDENTITY") == 3
 
 
 @pytest.fixture(scope="module")
