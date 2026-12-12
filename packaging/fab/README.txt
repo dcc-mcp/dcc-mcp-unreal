@@ -1,4 +1,4 @@
-DCC MCP Unreal - Fab edition
+DCC Buddy for Unreal Engine - Fab edition
 
 An editor-only Unreal Engine plugin for MCP-compatible AI assistants.
 This submission targets Windows x64. The included Python dependency contains
@@ -10,9 +10,9 @@ Games Launcher. For a source review package, extract DccMcpUnreal into your
 project's Plugins directory. A source installation requires a matching Unreal
 C++ toolchain to build the editor module.
 
-Enable DCC MCP Unreal and the engine's Python Editor Script Plugin, then restart
+Enable DCC Buddy for Unreal Engine and the engine's Python Editor Script Plugin, then restart
 the editor. The embedded MCP server starts during the first editor tick.
-Use the DCC MCP menu and the Output Log to inspect the active server address.
+Use the DCC Buddy menu and the Output Log to inspect the active server address.
 The engine-bundled Python is used; a separate system Python is not required.
 The dcc-mcp-core Python package and its native extension are included.
 
@@ -20,7 +20,7 @@ CONNECT AN ASSISTANT
 Configure an MCP-aware assistant for the active Streamable HTTP MCP address
 reported by the plugin. Connection setup and AI-provider access depend on the
 assistant you choose. The plugin does not include an AI model or AI API credits.
-The optional DCC MCP shared gateway and dcc-mcp-cli can discover and route tools
+The optional DCC Buddy shared gateway and dcc-mcp-cli can discover and route tools
 across multiple DCC applications. They are distributed separately:
 https://github.com/dcc-mcp/dcc-mcp-core/releases
 

@@ -134,7 +134,7 @@ C:\Program Files\Epic Games\UE_5.7\Engine\Plugins\DccMcpUnreal\
 ```
 
 4. Open your project in Unreal Editor
-5. **Edit → Plugins → search "DCC MCP Unreal"** → enable the plugin
+5. **Edit → Plugins → search "DCC Buddy for Unreal Engine"** → enable the plugin
 6. Restart the editor
 
 ### Build from Source
