@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: googleapis/release-please-action@v5
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.PERSONAL_ACCESS_TOKEN || github.token }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
           skip-github-release: true
@@ -435,7 +435,7 @@ jobs:
               echo "::error::Tag exists without a recoverable GitHub release: $TAG_NAME"
               exit 1
             fi
-            gh release create "$TAG_NAME" --draft --target "$SOURCE_SHA" --title "$TAG_NAME" --generate-notes
+            gh release create "$TAG_NAME" --target "$SOURCE_SHA" --title "$TAG_NAME" --generate-notes
           fi
           python "$RELEASE_GUARD" plan-assets \
             --local-dir release-assets \
