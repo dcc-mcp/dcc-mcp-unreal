@@ -24,8 +24,8 @@ metadata:
 
 Create and edit Level Sequences, add camera cuts and actor bindings,
 author transform keyframes, control playback range, and prepare cinematic jobs
-for the Movie Render Queue. Starting a render and verifying output are outside
-this skill's current contract.
+for the Movie Render Queue. The skill can start and monitor the active queue;
+verify the rendered output separately.
 
 Movie Render Queue tools require the `MovieRenderPipeline` plugin and fail
 closed before queue, asset, console-command, or executor mutation when it is
