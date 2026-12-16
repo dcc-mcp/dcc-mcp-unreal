@@ -25,6 +25,33 @@ def _vector(value):
     return {axis: float(getattr(value, axis)) for axis in ("x", "y", "z")}
 
 
+def _parameter_value(kind, value):
+    if kind == "texture":
+        return _path(value)
+    if kind == "vector":
+        return {channel: float(getattr(value, channel)) for channel in ("r", "g", "b", "a")}
+    return value
+
+
+def _bounds(asset):
+    bounds = asset.get_bounds()
+    return {
+        "origin": _vector(bounds.origin),
+        "extent": _vector(bounds.box_extent),
+        "sphere_radius": float(bounds.sphere_radius),
+        "units": "cm",
+        "space": "mesh_local",
+    }
+
+
+def _uv_channels(asset, lod, api, source):
+    """An editor module may be absent in a commandlet. Keep missing evidence explicit."""
+    read = getattr(api, "get_num_uv_channels", None)
+    if callable(read):
+        return observe(source + ".get_num_uv_channels", lambda: _count(read(asset, lod)))
+    return observe("StaticMesh.get_num_uv_channels", lambda: _count(asset.get_num_uv_channels(lod)))
+
+
 def _material(unreal, material, ancestors=()):
     if material is None:
         return {"object_path": None, "status": "unassigned"}
@@ -45,7 +72,7 @@ def _material(unreal, material, ancestors=()):
             "MaterialInstance.parent",
             lambda: _material(unreal, material.get_editor_property("parent"), ancestors + (_path(material),)),
         )
-        for kind in ("texture", "scalar", "static_switch"):
+        for kind in ("texture", "scalar", "vector", "static_switch"):
 
             def parameters(kind=kind):
                 names = getattr(library, "get_" + kind + "_parameter_names")(material)
@@ -54,7 +81,7 @@ def _material(unreal, material, ancestors=()):
                     {
                         "name": str(name),
                         "association": "GlobalParameter",
-                        "value": _path(getter(material, name)) if kind == "texture" else getter(material, name),
+                        "value": _parameter_value(kind, getter(material, name)),
                     }
                     for name in names
                 ]
@@ -105,20 +132,23 @@ def asset_details(unreal, asset, asset_class):
         return result
     count = observe("StaticMesh.get_num_lods", lambda: _count(asset.get_num_lods()))
     result["lod_count"] = count
-    subsystem = None
+    source = "StaticMeshEditorSubsystem"
     try:
         subsystem = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
     except Exception:
-        subsystem = getattr(unreal, "EditorStaticMeshLibrary", None)
+        subsystem = None
+    if subsystem is None:
+        source = "EditorStaticMeshLibrary"
+        subsystem = getattr(unreal, source, None)
     screens = observe(
-        "StaticMeshEditorSubsystem.get_lod_screen_sizes",
+        source + ".get_lod_screen_sizes",
         lambda: [float(v) for v in subsystem.get_lod_screen_sizes(asset)],
     )
     result["lod_screen_sizes"] = screens
     result["lods"] = []
     if count["status"] == "observed":
         for index in range(count["value"]):
-            row = {"index": index}
+            row = {"index": index, "uv_channels": _uv_channels(asset, index, subsystem, source)}
             for field, method in (
                 ("vertices", "get_num_vertices"),
                 ("triangles", "get_num_triangles"),
@@ -129,34 +159,23 @@ def asset_details(unreal, asset, asset_class):
                 )
             if row["vertices"]["status"] == "unavailable":
                 row["vertices"] = observe(
-                    "StaticMeshEditorSubsystem.get_number_verts",
+                    source + ".get_number_verts",
                     lambda index=index: _count(subsystem.get_number_verts(asset, index)),
                 )
             row["section_material_slots"] = observe(
-                "StaticMeshEditorSubsystem.get_lod_material_slot",
+                source + ".get_lod_material_slot",
                 lambda index=index: [
                     _count(subsystem.get_lod_material_slot(asset, index, section))
                     for section in range(row["sections"]["value"])
                 ],
             )
             result["lods"].append(row)
-    result["bounds"] = observe(
-        "StaticMesh.get_bounds",
-        lambda: {
-            "origin": _vector(asset.get_bounds().origin),
-            "extent": _vector(asset.get_bounds().box_extent),
-            "sphere_radius": float(asset.get_bounds().sphere_radius),
-            "units": "cm",
-            "space": "mesh_local",
-        },
-    )
+    result["bounds"] = observe("StaticMesh.get_bounds", lambda: _bounds(asset))
     for field, method in (
         ("simple_collision_count", "get_simple_collision_count"),
         ("convex_collision_count", "get_convex_collision_count"),
     ):
-        result[field] = observe(
-            "StaticMeshEditorSubsystem." + method, lambda method=method: _count(getattr(subsystem, method)(asset))
-        )
+        result[field] = observe(source + "." + method, lambda method=method: _count(getattr(subsystem, method)(asset)))
     result["material_slots"] = observe(
         "StaticMesh.static_materials",
         lambda: [
