@@ -37,22 +37,22 @@ exposes `build-ue5.7` / `build-ue5.2` /
 ## Agent control path
 
 AI agents drive Unreal through the shared gateway using the `dcc-mcp` skill and
-`dcc-mcp-cli` REST commands:
+`dccmcp` REST commands (`dcc-mcp-cli` remains a compatibility alias):
 
 ```bash
-dcc-mcp-cli list                                       # live sessions
-dcc-mcp-cli dcc-types                                  # release-catalog support
-dcc-mcp-cli search --query "<task>" --dcc-type unreal
-dcc-mcp-cli describe <tool-slug>
-dcc-mcp-cli call <tool-slug> --json '{"key":"value"}'
+dccmcp list                                       # live sessions
+dccmcp dcc-types                                  # release-catalog support
+dccmcp search --query "<task>" --dcc-type unreal
+# Follow the returned next_step before calling the selected tool.
+dccmcp call <tool-slug> --json '{"key":"value"}'
 ```
 
 If a tool belongs to an inactive progressive skill, load it first:
-`dcc-mcp-cli load-skill <skill-name> --dcc-type unreal`.
+`dccmcp load-skill <skill-name> --dcc-type unreal`.
 
-If `dcc-mcp-cli` is missing, obtain user consent before running the official
+If `dccmcp` is missing, obtain user consent before running the official
 install commands in the README Agent workflow. Keep an official build current
-with `dcc-mcp-cli update check` / `dcc-mcp-cli update apply` — `update apply`
+with `dccmcp update check` / `dccmcp update apply` — `update apply`
 stages the CLI for the next launch and does not update a running
 `dcc-mcp-server`.
 
@@ -63,7 +63,7 @@ start APIs are for host bootstrap and tests.
 
 ```
 Agent (Claude / Cursor / Codex)
-    │  dcc-mcp-cli or MCP
+    │  dccmcp or MCP
     ▼
 Shared gateway  →  Unreal MCP instance  ←  SkillCatalog
     │

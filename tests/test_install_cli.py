@@ -1377,6 +1377,35 @@ def test_target_runtime_does_not_execute_a_shadowed_probe(monkeypatch, tmp_path:
     assert accepted["plugin_payload"]["root"] != str(forged_payload)
 
 
+def test_bounded_probe_swallows_second_timeout_after_kill(monkeypatch) -> None:
+    """A child that cannot be reaped after kill must not escape as SubprocessError.
+
+    On loaded Windows runners the post-kill ``wait(timeout=3)`` can itself raise
+    ``TimeoutExpired``. If that escapes, ``_preflight`` reports a spurious
+    ``timed out after 3 seconds`` failure and the one-retry logic in
+    ``_target_runtime`` is bypassed.
+    """
+
+    class StubbornProcess:
+        returncode = None
+
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
+            pass
+
+        def wait(self, timeout: Optional[float] = None) -> int:
+            raise subprocess.TimeoutExpired(["probe"], timeout or 0)
+
+        def kill(self) -> None:
+            return None
+
+    monkeypatch.setattr(install_cli.subprocess, "Popen", StubbornProcess)
+
+    completed = install_cli._run_bounded_probe([sys.executable, "-c", "pass"], timeout=0.1)
+
+    assert completed["success"] is False
+    assert completed["reason"] == "probe timed out"
+
+
 def test_target_runtime_retries_one_transient_probe_failure(monkeypatch) -> None:
     real_probe = install_cli._run_bounded_probe
     attempts: list[list[str]] = []

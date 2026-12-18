@@ -239,11 +239,11 @@ continues to validate distribution ownership and wheel RECORD hashes.
 
 ### CLI Discovery
 
-If `dcc-mcp-cli` is installed:
+If `dccmcp` is installed:
 
 ```bash
-dcc-mcp-cli list              # list live DCC sessions (should show Unreal)
-dcc-mcp-cli dcc-types         # list supported DCC types in the release catalog
+dccmcp list              # list live DCC sessions (should show Unreal)
+dccmcp dcc-types         # list supported DCC types in the release catalog
 ```
 
 The stable gateway is at `http://127.0.0.1:9765/mcp`. The CLI resolves it
@@ -348,10 +348,10 @@ Editor first, restart, then the engine registers the Python environment.
 
 ### MCP server starts but CLI can't discover it
 
-- Ensure `dcc-mcp-cli` is installed and up-to-date:
+- Ensure `dccmcp` is installed and up-to-date:
   ```bash
-  dcc-mcp-cli update check
-  dcc-mcp-cli update apply
+  dccmcp update check
+  dccmcp update apply
   ```
 - Check the stable gateway port: `curl http://127.0.0.1:9765/mcp`
 - If the gateway is down, connect directly to the instance URL printed
