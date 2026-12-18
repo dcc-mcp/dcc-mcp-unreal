@@ -192,7 +192,14 @@ def _run_bounded_probe(command: Sequence[str], *, timeout: float = 15.0) -> dict
             process.wait(timeout=max(0.1, min(float(timeout), 30.0)))
         except subprocess.TimeoutExpired:
             process.kill()
-            process.wait(timeout=3)
+            try:
+                process.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                # A loaded runner may not reap the killed child within the grace
+                # period. Cleanup must never raise: the probe is already a
+                # failure, and an escaping TimeoutExpired would bypass the
+                # caller's retry and be misreported as a preflight problem.
+                pass
             return {"success": False, "reason": "probe timed out"}
         stdout_file.seek(0)
         stderr_file.seek(0)
