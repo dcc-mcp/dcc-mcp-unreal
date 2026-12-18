@@ -4,7 +4,7 @@ Repository-owned source is Copyright (c) 2026 Long Hao (Hal Long).
 
 This repository is part of the DCC-MCP organization, which publishes and
 maintains the dcc-mcp-unreal adapter.
-This project is distributed under the Apache License, Version 2.0. See LICENSE. Third-party libraries, host applications, SDKs, runtimes, bundled
+This project is distributed under the MIT License. See LICENSE. Third-party libraries, host applications, SDKs, runtimes, bundled
 binaries, models, sample assets, generated files, upstream packages, and other
 included material remain under their own licenses and notices. Keep those
 notices with any redistribution.

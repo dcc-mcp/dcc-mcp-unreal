@@ -161,7 +161,7 @@ def build_submission(
         notice_path = repo_root / "NOTICE"
         if notice_path.is_file():
             write_file(stage, PurePosixPath("Documentation/NOTICE"), notice_path.read_bytes())
-        notices = b"DCC MCP Unreal: Apache-2.0 license; source: https://github.com/dcc-mcp/dcc-mcp-unreal\n\n"
+        notices = b"DCC MCP Unreal: MIT license; source: https://github.com/dcc-mcp/dcc-mcp-unreal\n\n"
         notices += (
             b"dcc-mcp-core: MIT license; native Rust Python extension and Python package.\nSource: https://github.com/dcc-mcp/dcc-mcp-core\n\n"
             + b"\n\n".join(licenses)
