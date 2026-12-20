@@ -24,7 +24,7 @@ and validate results through PIE and Unreal Automation.
 <!-- dcc-mcp-agent-quickstart:start -->
 ## Use Unreal Engine with AI agents
 
-Install the official DCC Buddy Agent Skill. Codex users can use the native plugin
+Install the official DCC-MCP Agent Skill. Codex users can use the native plugin
 marketplace:
 
 ```powershell
@@ -37,7 +37,7 @@ the [official installation guide](https://github.com/dcc-mcp/dcc-mcp-agent-plugi
 enable this adapter, and verify that the running instance is registered:
 
 ```powershell
-dccmcp list
+dcc-mcp-cli list
 ```
 
 Then ask your agent:
@@ -49,25 +49,6 @@ Use dcc-mcp to inspect the current Unreal Engine project and level.
 The list must include `dcc_type=unreal`. If it does not, follow the
 [connection troubleshooting guide](https://github.com/dcc-mcp/dcc-mcp-agent-plugins#adapter-connection-troubleshooting).
 <!-- dcc-mcp-agent-quickstart:end -->
-
-<!-- dcc-mcp-coverage-pointer:start -->
-<!-- Generated from dcc-mcp-catalog.yml by scripts/generate_adapter_pointer.py in dcc-mcp/dcc-mcp-core. Do not edit by hand. -->
-## Part of the DCC Buddy host matrix
-
-**dcc-mcp-unreal** — Unreal Engine plugin and adapter for DCC Buddy.
-
-It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
-same MCP protocol and builds on the same core runtime contract; each one exposes the
-tools its own host needs on top of that.
-
-- [All host adapters and install metadata](https://dcc-mcp.github.io/ecosystem)
-- [Host matrix on the core README](https://github.com/dcc-mcp/dcc-mcp-core#readme)
-- [Showcase](https://dcc-mcp.github.io/showcase)
-
-This block is generated from the catalog entry in
-[`dcc-mcp-catalog.yml`](https://github.com/dcc-mcp/dcc-mcp-core/blob/main/dcc-mcp-catalog.yml).
-Re-run the generator after changing the catalog.
-<!-- dcc-mcp-coverage-pointer:end -->
 
 ## Overview
 
@@ -312,6 +293,25 @@ calls are not included in gateway statistics. Pass the bounded evidence to the
 installations and documentation use `dccmcp`.
 
 ---
+
+<!-- dcc-mcp-coverage-pointer:start -->
+<!-- Generated from dcc-mcp-catalog.yml by scripts/generate_adapter_pointer.py in dcc-mcp/dcc-mcp-core. Do not edit by hand. -->
+## Part of the DCC Buddy host matrix
+
+**dcc-mcp-unreal** — Unreal Engine plugin and adapter for DCC Buddy.
+
+It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
+same MCP protocol and builds on the same core runtime contract; each one exposes the
+tools its own host needs on top of that.
+
+- [All host adapters and install metadata](https://dcc-mcp.github.io/ecosystem)
+- [Host matrix on the core README](https://github.com/dcc-mcp/dcc-mcp-core#readme)
+- [Showcase](https://dcc-mcp.github.io/showcase)
+
+This block is generated from the catalog entry in
+[`dcc-mcp-catalog.yml`](https://github.com/dcc-mcp/dcc-mcp-core/blob/main/dcc-mcp-catalog.yml).
+Re-run the generator after changing the catalog.
+<!-- dcc-mcp-coverage-pointer:end -->
 
 ## Features
 
