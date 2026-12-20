@@ -137,8 +137,12 @@ jobs:
   release-workflow-integrity:
     name: Release workflow integrity
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
