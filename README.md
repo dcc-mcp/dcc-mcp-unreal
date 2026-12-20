@@ -22,6 +22,7 @@ to inspect scenes, author assets and Blueprints, control cinematics and effects,
 and validate results through PIE and Unreal Automation.
 
 <!-- dcc-mcp-agent-quickstart:start -->
+
 ## Use Unreal Engine with AI agents
 
 Install the official DCC Buddy Agent Skill. Codex users can use the native plugin
@@ -52,6 +53,111 @@ The list must include `dcc_type=unreal`. If it does not, follow the
 
 <!-- dcc-mcp-coverage-pointer:start -->
 <!-- Generated from dcc-mcp-catalog.yml by scripts/generate_adapter_pointer.py in dcc-mcp/dcc-mcp-core. Do not edit by hand. -->
+
+## Overview
+
+`dcc-mcp-unreal` follows the same architecture as
+[dcc-mcp-maya](https://github.com/dcc-mcp/dcc-mcp-maya):
+
+```
+Agent (Claude / Cursor)
+    │  dccmcp or MCP
+    ▼
+Shared gateway  →  Unreal MCP instance  ←  SkillCatalog
+    │
+    ▼
+Embedded Python | native sidecar | optional Epic MCP bridge
+    │
+    ▼
+Unreal main thread  →  Unreal Editor API / Toolset Registry
+```
+
+Each skill script is a standalone Python file that uses Unreal Engine's
+`unreal` Python module. Scripts are discovered from `SKILL.md` plus sibling
+`tools.yaml` metadata and exposed as MCP tools automatically.
+
+---
+
+## Why DCC Buddy when Unreal already has an official MCP?
+
+MCP is a protocol, not a complete automation product. It standardizes how an
+AI client discovers context and invokes tools; it does not decide which editor
+operations exist, how extensions are packaged, how multiple DCC instances are
+discovered, or how tools are routed and operated safely. This separation is a
+core part of [MCP's extensible architecture](https://modelcontextprotocol.io/specification/2025-11-25#architecture).
+
+Epic's [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor)
+is valuable: it is an engine-native, experimental MCP server in Unreal Engine
+5.8+, and its Toolset Registry lets teams add Python and C++ tools. DCC Buddy is
+not a competing wire protocol or a fork of that server. It is the broader,
+open-source control and extension layer around Unreal and the rest of a DCC
+pipeline.
+
+| Capability | Epic Unreal MCP | DCC Buddy for Unreal Engine |
+| --- | --- | --- |
+| Primary role | Expose one Unreal instance through MCP | Discover, extend, and operate Unreal through the shared DCC Buddy ecosystem |
+| Engine coverage | Experimental in Unreal Engine 5.8+ | Capability-gated support from Unreal Engine 4.18+, including Python, standalone sidecar, UE 5.9 Canvas, and official MCP composition |
+| Extension model | Unreal Toolset Registry with Python or C++ toolsets | Portable `SKILL.md` + `tools.yaml` packages, built-in and external skill paths, plus the Epic Toolset Registry bridge |
+| Discovery and routing | Clients connect to the editor's local endpoint | Progressive search/load/call, stable gateway routing, CLI access, and multiple live-instance discovery |
+| Execution contract | Unreal-native tool schemas and game-thread execution | Typed schemas plus affinity, timeout, read-only, destructive, and idempotency metadata |
+| Pipeline scope | Unreal Engine | The same gateway and skill contract across Unreal and other DCC adapters, while preserving Epic's native toolsets and Resources |
+
+On Unreal Engine 5.8+, DCC Buddy can discover and call the installed Epic
+endpoint through the `unreal-official-mcp` skill while preserving Epic's tool
+names and schemas. On UE 5.9 it also forwards the official tool-search
+meta-tools and MCP Resources. It does not copy or redistribute Epic's
+`NoRedist` plugin.
+The resulting capability set is therefore:
+
+> **DCC Buddy native skills + optional Epic toolsets + shared gateway/CLI +
+> cross-DCC integrations.**
+
+That is why DCC Buddy has a larger system-level capability surface. "Larger"
+does not mean every DCC Buddy tool is better than its engine-native equivalent;
+it means you keep the official tools where they are strongest and gain the
+version reach, extension packaging, routing, and pipeline composition around
+them.
+
+---
+
+## UE 5.9 native MCP and Unreal Canvas compatibility
+
+`dcc-mcp-unreal` is fully interoperable with Epic's native Unreal MCP. It is
+an additive adapter that keeps the official endpoint, toolset names, input
+schemas, output payloads, game-thread execution model, and MCP Resources
+available through the shared DCC Buddy gateway. The adapter does not replace,
+disable, copy, or redistribute Epic's engine plugins.
+
+On UE 5.9, the official endpoint can expose All Toolsets, Blueprint and editor
+actions, MVVM, Slate inspection, performance, files, scene capture, console,
+Texture Graph, widget animation, Fab search, Sequencer, Semantic Search,
+Knowledge Base, MCP Client, and any other toolsets registered by the installed
+engine build. DCC Buddy discovers these capabilities at runtime instead of
+maintaining a stale allow-list.
+
+Unreal Canvas remains native when the UE 5.9 Canvas Bridge is installed. The
+`unreal-canvas` skill detects Canvas Bridge, Canvas Graph, Spatial Annotations,
+All Toolsets, Toolset Registry, Python, and Unreal MCP. It also provides typed
+Action-card Graph contracts and generation-to-import workflows that can be
+used from the Canvas agent or through the regular DCC Buddy endpoint.
+
+Before preparing an authorized UE 5.9 project, verify that the intended Editor
+and project own the loopback listener, confirm the exact configured port, and
+confirm the effective bind address is loopback. Pass that verified port to the
+setup call below. The command enables installed Epic plugins and writes the
+autostart settings. It returns `restart_required` and does not start or restart
+the server.
+
+```powershell
+dccmcp call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
+```
+
+After an authorized restart, verify the actual listener address, port, owning
+Editor/project, and official MCP status. The Canvas server build, local AI
+models, provider keys, and agent sign-in remain managed by Unreal Canvas. Open
+**Tools → Unreal Canvas**, complete its health check, then use
+`dccmcp call` or the Unreal Assistant with the same editor instance.
+
 ## Part of the DCC Buddy host matrix
 
 **dcc-mcp-unreal** — Unreal Engine plugin and adapter for DCC Buddy.
@@ -69,7 +175,9 @@ This block is generated from the catalog entry in
 Re-run the generator after changing the catalog.
 <!-- dcc-mcp-coverage-pointer:end -->
 
-## Reference-to-DCC showcase
+## Showcase
+
+### Reference-to-DCC showcase
 
 We used the [`reference-to-dcc` skill](skills/reference-to-dcc/SKILL.md) to
 read the source frame timestamps and compare fixed-camera renders from
@@ -88,7 +196,8 @@ dccmcp marketplace install reference-to-dcc --dcc unreal
 dccmcp marketplace install reference-to-dcc --dcc blender
 ```
 
-## Blender → Unreal LookDev & CUA Swarm Showcase
+
+### Blender → Unreal LookDev & CUA Swarm Showcase
 
 Combine `dcc-mcp-unreal` with `dcc-mcp-blender` and [`dcc-cua`](https://github.com/dcc-mcp/dcc-cua)
 for an end-to-end cross-DCC asset pipeline—procedurally modeling a beveled PBR hero prop in
@@ -122,7 +231,8 @@ Both scripts write artifacts to a portable `showcase_out/` directory next to the
 default; set `SHOWCASE_OUT_DIR` to override it. The UE script reads the FBX from the same
 directory, so point both scripts at the same location.
 
-## Cross-Version C++ Slate Named Pipe CUA Probe (UE 4.18 – UE 5.9)
+
+### Cross-Version C++ Slate Named Pipe CUA Probe (UE 4.18 – UE 5.9)
 
 `DccMcpUnreal` embeds a constrained, zero-external-dependency C++ Slate Named Pipe server
 (`FDccMcpCuaPipeServer`, protocol `dcc-cua.ue-probe.v1`) that starts automatically with the
@@ -202,110 +312,6 @@ calls are not included in gateway statistics. Pass the bounded evidence to the
 
 `dcc-mcp-cli` remains a compatibility alias for existing scripts; new
 installations and documentation use `dccmcp`.
-
----
-
-## Overview
-
-`dcc-mcp-unreal` follows the same architecture as
-[dcc-mcp-maya](https://github.com/dcc-mcp/dcc-mcp-maya):
-
-```
-Agent (Claude / Cursor)
-    │  dccmcp or MCP
-    ▼
-Shared gateway  →  Unreal MCP instance  ←  SkillCatalog
-    │
-    ▼
-Embedded Python | native sidecar | optional Epic MCP bridge
-    │
-    ▼
-Unreal main thread  →  Unreal Editor API / Toolset Registry
-```
-
-Each skill script is a standalone Python file that uses Unreal Engine's
-`unreal` Python module. Scripts are discovered from `SKILL.md` plus sibling
-`tools.yaml` metadata and exposed as MCP tools automatically.
-
----
-
-## UE 5.9 native MCP and Unreal Canvas compatibility
-
-`dcc-mcp-unreal` is fully interoperable with Epic's native Unreal MCP. It is
-an additive adapter that keeps the official endpoint, toolset names, input
-schemas, output payloads, game-thread execution model, and MCP Resources
-available through the shared DCC Buddy gateway. The adapter does not replace,
-disable, copy, or redistribute Epic's engine plugins.
-
-On UE 5.9, the official endpoint can expose All Toolsets, Blueprint and editor
-actions, MVVM, Slate inspection, performance, files, scene capture, console,
-Texture Graph, widget animation, Fab search, Sequencer, Semantic Search,
-Knowledge Base, MCP Client, and any other toolsets registered by the installed
-engine build. DCC Buddy discovers these capabilities at runtime instead of
-maintaining a stale allow-list.
-
-Unreal Canvas remains native when the UE 5.9 Canvas Bridge is installed. The
-`unreal-canvas` skill detects Canvas Bridge, Canvas Graph, Spatial Annotations,
-All Toolsets, Toolset Registry, Python, and Unreal MCP. It also provides typed
-Action-card Graph contracts and generation-to-import workflows that can be
-used from the Canvas agent or through the regular DCC Buddy endpoint.
-
-Before preparing an authorized UE 5.9 project, verify that the intended Editor
-and project own the loopback listener, confirm the exact configured port, and
-confirm the effective bind address is loopback. Pass that verified port to the
-setup call below. The command enables installed Epic plugins and writes the
-autostart settings. It returns `restart_required` and does not start or restart
-the server.
-
-```powershell
-dccmcp call unreal_official_mcp__prepare_official_mcp --json '{"server_port":8000,"include_all_toolsets":true,"include_canvas_bridge":true,"include_spatial_annotations":true}'
-```
-
-After an authorized restart, verify the actual listener address, port, owning
-Editor/project, and official MCP status. The Canvas server build, local AI
-models, provider keys, and agent sign-in remain managed by Unreal Canvas. Open
-**Tools → Unreal Canvas**, complete its health check, then use
-`dccmcp call` or the Unreal Assistant with the same editor instance.
-
-## Why DCC Buddy when Unreal already has an official MCP?
-
-MCP is a protocol, not a complete automation product. It standardizes how an
-AI client discovers context and invokes tools; it does not decide which editor
-operations exist, how extensions are packaged, how multiple DCC instances are
-discovered, or how tools are routed and operated safely. This separation is a
-core part of [MCP's extensible architecture](https://modelcontextprotocol.io/specification/2025-11-25#architecture).
-
-Epic's [Unreal MCP](https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor)
-is valuable: it is an engine-native, experimental MCP server in Unreal Engine
-5.8+, and its Toolset Registry lets teams add Python and C++ tools. DCC Buddy is
-not a competing wire protocol or a fork of that server. It is the broader,
-open-source control and extension layer around Unreal and the rest of a DCC
-pipeline.
-
-| Capability | Epic Unreal MCP | DCC Buddy for Unreal Engine |
-| --- | --- | --- |
-| Primary role | Expose one Unreal instance through MCP | Discover, extend, and operate Unreal through the shared DCC Buddy ecosystem |
-| Engine coverage | Experimental in Unreal Engine 5.8+ | Capability-gated support from Unreal Engine 4.18+, including Python, standalone sidecar, UE 5.9 Canvas, and official MCP composition |
-| Extension model | Unreal Toolset Registry with Python or C++ toolsets | Portable `SKILL.md` + `tools.yaml` packages, built-in and external skill paths, plus the Epic Toolset Registry bridge |
-| Discovery and routing | Clients connect to the editor's local endpoint | Progressive search/load/call, stable gateway routing, CLI access, and multiple live-instance discovery |
-| Execution contract | Unreal-native tool schemas and game-thread execution | Typed schemas plus affinity, timeout, read-only, destructive, and idempotency metadata |
-| Pipeline scope | Unreal Engine | The same gateway and skill contract across Unreal and other DCC adapters, while preserving Epic's native toolsets and Resources |
-
-On Unreal Engine 5.8+, DCC Buddy can discover and call the installed Epic
-endpoint through the `unreal-official-mcp` skill while preserving Epic's tool
-names and schemas. On UE 5.9 it also forwards the official tool-search
-meta-tools and MCP Resources. It does not copy or redistribute Epic's
-`NoRedist` plugin.
-The resulting capability set is therefore:
-
-> **DCC Buddy native skills + optional Epic toolsets + shared gateway/CLI +
-> cross-DCC integrations.**
-
-That is why DCC Buddy has a larger system-level capability surface. "Larger"
-does not mean every DCC Buddy tool is better than its engine-native equivalent;
-it means you keep the official tools where they are strongest and gain the
-version reach, extension packaging, routing, and pipeline composition around
-them.
 
 ---
 
