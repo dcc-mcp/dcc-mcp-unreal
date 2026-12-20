@@ -24,9 +24,10 @@ own here, and they stop two regressions from coming back:
   is why the end-to-end test below is the authority here and the static checks are
   only a tripwire.
 
-PyYAML is requested through `pytest.importorskip`, matching the kit copy: a test
-environment without PyYAML skips this module instead of failing collection. PyYAML is
-a declared dev dependency (`pyyaml>=5.0`), so in CI every assertion below runs.
+PyYAML is imported directly instead of through `pytest.importorskip`, so a test
+environment without PyYAML fails collection loudly instead of silently skipping
+every assertion below. PyYAML is a declared dev dependency (`pyyaml>=5.0`), and
+the standalone `release-workflow-integrity` CI job installs it explicitly.
 """
 
 from __future__ import annotations
@@ -40,8 +41,7 @@ import sys
 from typing import Any, Dict, Iterator, List, Tuple
 
 import pytest
-
-yaml = pytest.importorskip("yaml", reason="the release workflow run-safety guards need PyYAML")
+import yaml
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 RELEASE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "release.yml"
