@@ -12,6 +12,11 @@ metadata:
     stage: scene
     search-hint: "unreal PCG pathfinding point cloud cost fitness multiplier preflight native pins"
     tags: "unreal, pcg, pathfinding, validation, procedural"
+    recall-context:
+      app_type: unreal
+      domain: diagnostics
+      workflow_stage: scene
+      task_category: diagnose
     tools: tools.yaml
 ---
 

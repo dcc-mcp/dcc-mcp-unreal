@@ -15,6 +15,11 @@ metadata:
     stage: validation
     search-hint: "unreal pie gameplay playtest episode exact session possession actor target identity observation semantic action causal movement centimeters displacement stalled trace qa rl"
     tags: [unreal, pie, playtest, qa, episode, observation, action, rl]
+    recall-context:
+      app_type: unreal
+      domain: verification
+      workflow_stage: testing
+      task_category: automate
     tools: tools.yaml
     depends: ["unreal-pie"]
 ---

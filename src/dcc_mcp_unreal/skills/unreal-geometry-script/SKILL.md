@@ -14,6 +14,11 @@ metadata:
     stage: runtime
     search-hint: "unreal dynamic mesh geometry script bone skin vertex weights"
     tags: "unreal, geometry-script, dynamic-mesh, skin-weights"
+    recall-context:
+      app_type: unreal
+      domain: modeling
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

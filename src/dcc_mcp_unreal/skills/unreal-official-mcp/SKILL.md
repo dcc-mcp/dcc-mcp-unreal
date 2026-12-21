@@ -16,6 +16,11 @@ metadata:
     stage: runtime
     search-hint: "enable setup bootstrap official epic unreal mcp model context protocol toolset registry bridge"
     tags: [unreal, mcp, epic, toolset-registry, compatibility]
+    recall-context:
+      app_type: unreal
+      domain: workflow
+      workflow_stage: bootstrap
+      task_category: automate
     tools: tools.yaml
 ---
 

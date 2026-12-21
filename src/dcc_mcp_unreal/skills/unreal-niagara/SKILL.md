@@ -18,6 +18,11 @@ metadata:
     stage: authoring
     search-hint: "niagara vfx particle effect emitter system float color vector parameter cascade"
     tags: [unreal, niagara, vfx, particle, emitter, effect, cascade]
+    recall-context:
+      app_type: unreal
+      domain: simulation
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

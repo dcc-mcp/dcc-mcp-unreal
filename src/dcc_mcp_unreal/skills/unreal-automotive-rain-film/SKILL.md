@@ -15,6 +15,11 @@ metadata:
     stage: production
     search-hint: "UE 5.8 Automotive Configurator Audi A5 rain wet PBR Niagara HDRI cinematic 4K MRQ"
     tags: [unreal, automotive, audi, lookdev, niagara, hdri, cinematic, render]
+    recall-context:
+      app_type: unreal
+      domain: rendering
+      workflow_stage: production
+      task_category: automate
     tools: tools.yaml
 ---
 

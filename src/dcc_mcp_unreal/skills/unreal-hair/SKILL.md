@@ -14,6 +14,11 @@ metadata:
     stage: lookdev
     search-hint: "unreal hair groom cache component sequencer vellum"
     tags: "unreal,hair,groom,cache,sequencer,lookdev"
+    recall-context:
+      app_type: unreal
+      domain: rendering
+      workflow_stage: lookdev
+      task_category: mutate
     tools: tools.yaml
 ---
 

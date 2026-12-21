@@ -16,6 +16,11 @@ metadata:
     stage: scene
     search-hint: "unreal geojson openstreetmap OSM city roads pedestrian footway buildings railway water landuse PCG data asset Cesium georeference import"
     tags: "unreal, geospatial, geojson, openstreetmap, pcg, cesium, city"
+    recall-context:
+      app_type: unreal
+      domain: interchange
+      workflow_stage: scene
+      task_category: import
     tools: tools.yaml
 ---
 

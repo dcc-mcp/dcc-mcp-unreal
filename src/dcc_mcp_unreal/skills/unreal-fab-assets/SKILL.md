@@ -17,6 +17,11 @@ metadata:
     depends: ["ui-control", "unreal-assets"]
     search-hint: "unreal fab marketplace free asset download add to project license content browser"
     tags: [unreal, fab, marketplace, assets, pipeline]
+    recall-context:
+      app_type: unreal
+      domain: interchange
+      workflow_stage: interchange
+      task_category: import
     tools: tools.yaml
 ---
 

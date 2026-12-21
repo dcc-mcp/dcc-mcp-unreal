@@ -12,6 +12,11 @@ metadata:
     stage: scene
     search-hint: "unreal PCG capabilities inspect graph grammar spline pathfinding refresh regenerate"
     tags: "unreal, pcg, procedural, capabilities, regenerate"
+    recall-context:
+      app_type: unreal
+      domain: modeling
+      workflow_stage: scene
+      task_category: mutate
     tools: tools.yaml
 ---
 

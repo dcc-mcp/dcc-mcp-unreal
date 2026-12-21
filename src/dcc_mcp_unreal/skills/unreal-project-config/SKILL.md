@@ -15,6 +15,11 @@ metadata:
     stage: project
     search-hint: "unreal project config DefaultEngine.ini renderer settings Lumen Nanite virtual shadow atlas OCIO HDR PCG"
     tags: [unreal, project-config, renderer, lumen, nanite, pcg]
+    recall-context:
+      app_type: unreal
+      domain: rendering
+      workflow_stage: bootstrap
+      task_category: mutate
     tools: tools.yaml
 ---
 

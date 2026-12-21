@@ -15,6 +15,11 @@ metadata:
     stage: validation
     search-hint: "unreal automation tests native test framework mcp smoke ci validation"
     tags: "unreal, automation, tests, smoke, ci, validation"
+    recall-context:
+      app_type: unreal
+      domain: verification
+      workflow_stage: testing
+      task_category: verify
     tools: tools.yaml
 ---
 

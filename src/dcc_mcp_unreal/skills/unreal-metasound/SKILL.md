@@ -17,6 +17,11 @@ metadata:
     stage: authoring
     search-hint: "metasound, audio graph, builder, oscillator, filter, sound design, procedural audio, MetaSound Source"
     tags: "unreal, metasound, audio, graph, authoring, domain"
+    recall-context:
+      app_type: unreal
+      domain: audio
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

@@ -15,6 +15,11 @@ metadata:
     stage: lookdev
     search-hint: "unreal material instance scalar vector texture parameter customized uv expression output assign mesh actor"
     tags: "unreal, material, material-instance, material-graph, customized-uv, shading, lookdev"
+    recall-context:
+      app_type: unreal
+      domain: rendering
+      workflow_stage: lookdev
+      task_category: mutate
     tools: tools.yaml
 ---
 
