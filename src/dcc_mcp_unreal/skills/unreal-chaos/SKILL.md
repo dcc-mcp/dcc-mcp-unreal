@@ -14,6 +14,11 @@ metadata:
     stage: runtime
     search-hint: "unreal chaos geometry collection fracture destruction dynamic physics"
     tags: "unreal, chaos, destruction, geometry-collection, physics, fracture"
+    recall-context:
+      app_type: unreal
+      domain: simulation
+      workflow_stage: runtime
+      task_category: mutate
     tools: tools.yaml
 ---
 

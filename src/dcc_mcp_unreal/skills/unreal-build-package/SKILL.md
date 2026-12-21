@@ -16,6 +16,11 @@ metadata:
     stage: runtime
     search-hint: "unreal build compile package setup installer steam SteamPipe WeGame exe cook stage plugin zip prerequisites RunUAT BuildCookRun"
     tags: [unreal, pipeline, build, packaging, executable, steam, wegame]
+    recall-context:
+      app_type: unreal
+      domain: workflow
+      workflow_stage: packaging
+      task_category: export
     tools: tools.yaml
 ---
 

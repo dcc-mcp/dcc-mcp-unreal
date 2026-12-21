@@ -12,6 +12,11 @@ metadata:
     stage: authoring
     search-hint: "unreal PCG manual override procedural vegetation Nanite Foliage Mesh Terrain MegaLights Substrate"
     tags: "unreal, procedural, pcg, vegetation, nanite, terrain, rendering, substrate"
+    recall-context:
+      app_type: unreal
+      domain: diagnostics
+      workflow_stage: authoring
+      task_category: verify
     tools: tools.yaml
 ---
 

@@ -20,6 +20,11 @@ metadata:
       unreal_min: "5.4"
     search-hint: "UMG widget blueprint, user widget, canvas panel, widget hierarchy, widget animation, event binding, widget properties, anchors, slot layout, UMG keyframe, compile widget"
     tags: "unreal, umg, widget, ui, animation, domain"
+    recall-context:
+      app_type: unreal
+      domain: ui-automation
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

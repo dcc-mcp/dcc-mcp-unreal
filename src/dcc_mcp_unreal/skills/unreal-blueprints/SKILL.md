@@ -16,6 +16,11 @@ metadata:
     stage: authoring
     search-hint: "unreal blueprint node graph event function variable compile connect"
     tags: "unreal, blueprints, nodes, graph, scripting"
+    recall-context:
+      app_type: unreal
+      domain: gameplay
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

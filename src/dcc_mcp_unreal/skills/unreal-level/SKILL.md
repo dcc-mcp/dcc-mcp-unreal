@@ -16,6 +16,11 @@ metadata:
     stage: scene
     search-hint: "unreal level world settings gravity time dilation save load map streaming line trace raycast collision distance ground floor doorway clearance centimeters"
     tags: "unreal, level, world, streaming, scene"
+    recall-context:
+      app_type: unreal
+      domain: workflow
+      workflow_stage: scene
+      task_category: mutate
     tools: tools.yaml
 ---
 

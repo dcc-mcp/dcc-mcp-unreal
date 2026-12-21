@@ -16,6 +16,11 @@ metadata:
     stage: interchange
     search-hint: "unreal content browser asset registry import export delete fbx texture package"
     tags: "unreal, assets, content-browser, import, export, pipeline"
+    recall-context:
+      app_type: unreal
+      domain: interchange
+      workflow_stage: interchange
+      task_category: mutate
     tools: tools.yaml
 ---
 

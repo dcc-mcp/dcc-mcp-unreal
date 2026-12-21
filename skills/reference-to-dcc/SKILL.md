@@ -10,6 +10,11 @@ metadata:
     stage: authoring
     tags: [reference, animation, modeling, vfx, measurement]
     search-hint: "reference video GIF pose match particles smoke silhouettes motion transfer"
+    recall-context:
+      app_type: any
+      domain: workflow
+      workflow_stage: authoring
+      task_category: verify
     tools: tools.yaml
 ---
 

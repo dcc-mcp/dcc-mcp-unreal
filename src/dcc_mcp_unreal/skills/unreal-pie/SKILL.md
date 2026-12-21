@@ -17,6 +17,11 @@ metadata:
     stage: validation
     search-hint: "unreal pie play-in-editor verification input screenshot log perf automation test polling job"
     tags: "unreal, pie, playtest, input, screenshot, log, perf, automation, test"
+    recall-context:
+      app_type: unreal
+      domain: verification
+      workflow_stage: testing
+      task_category: verify
     tools: tools.yaml
 ---
 

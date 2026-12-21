@@ -17,6 +17,11 @@ metadata:
     stage: authoring
     search-hint: "unreal ai blackboard behavior tree key author inspect preflight state tree eqs"
     tags: "unreal, ai, blackboard, behavior-tree, key, authoring, preflight"
+    recall-context:
+      app_type: unreal
+      domain: gameplay
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

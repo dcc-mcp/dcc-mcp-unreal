@@ -16,6 +16,11 @@ metadata:
     stage: authoring
     search-hint: "unreal actor list spawn delete transform level editor static mesh blueprint"
     tags: "unreal, actors, level, gameplay, transform"
+    recall-context:
+      app_type: unreal
+      domain: gameplay
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

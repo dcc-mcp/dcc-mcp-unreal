@@ -17,6 +17,11 @@ metadata:
     stage: generative-pipeline
     search-hint: "unreal canvas graph action card custom node extension toolbox hyper3d rodin image to 3d text to 3d"
     tags: [unreal, canvas, graph, extension, hyper3d, rodin, generative, pipeline]
+    recall-context:
+      app_type: unreal
+      domain: workflow
+      workflow_stage: pipeline
+      task_category: automate
     tools: tools.yaml
 ---
 

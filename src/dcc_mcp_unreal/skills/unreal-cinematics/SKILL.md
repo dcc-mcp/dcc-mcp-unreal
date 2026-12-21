@@ -17,6 +17,11 @@ metadata:
     stage: authoring
     search-hint: "sequencer cinematic camera cut track keyframe movie render level sequence shot"
     tags: [unreal, sequencer, cinematic, camera, keyframe, movie, render, sequence]
+    recall-context:
+      app_type: unreal
+      domain: animation
+      workflow_stage: authoring
+      task_category: mutate
     tools: tools.yaml
 ---
 

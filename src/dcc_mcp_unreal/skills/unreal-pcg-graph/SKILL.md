@@ -12,6 +12,11 @@ metadata:
     stage: scene
     search-hint: "unreal PCG graph create inspect nodes pins edges grammar spline modules settings save"
     tags: "unreal, pcg, graph, authoring, structural"
+    recall-context:
+      app_type: unreal
+      domain: modeling
+      workflow_stage: scene
+      task_category: mutate
     tools: tools.yaml
 ---
 
