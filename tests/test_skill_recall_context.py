@@ -28,6 +28,7 @@ EXPECTED_PACKAGED_SKILLS = {
     "unreal-geospatial-pcg-table",
     "unreal-hair",
     "unreal-level",
+    "unreal-modeling",
     "unreal-materials",
     "unreal-metasound",
     "unreal-niagara",
@@ -65,7 +66,7 @@ def test_all_skills_declare_complete_recall_context() -> None:
     assert {p.name for p in packaged_dirs} == EXPECTED_PACKAGED_SKILLS
 
     skill_dirs = root_dirs + packaged_dirs
-    assert len(skill_dirs) == 29
+    assert len(skill_dirs) == 30
 
     for skill_dir in skill_dirs:
         skill_md = skill_dir / "SKILL.md"
