@@ -45,9 +45,12 @@ jobs:
       # through a cache key that can restore an older vx, and older vx rejects the
       # lock format written by current vx.
       - name: Setup vx
-        uses: vx-org/vx@v0.9.33
+        # v0.9.38 is the first vx-org action tag whose bundled install.sh
+        # downloads releases from vx-org/vx (v0.9.33 still points at the old
+        # loonghao/vx repo, whose releases no longer exist).
+        uses: vx-org/vx@vx-v0.9.38
         with:
-          version: 0.9.33
+          version: 0.9.38
           # The action restores its cache under a shared prefix, so a cache entry
           # written by an older vx can satisfy the restore even with the version
           # pinned. install.sh skips the download when a vx binary is present, so
