@@ -1,10 +1,10 @@
 """Minimal Unreal smoke path for static-mesh modeling acceptance evidence.
 
 Run with ``just ue-static-mesh-smoke`` (or ``scripts/run_ue_smoke.ps1 -Mode
-static-mesh-modeling``). It creates a synthetic static mesh from transient
-geometry only when a builder is available, collects bounded readback, exports
-``dcc-mcp/model-state@1``, and exercises fixed review framing without fabricating
-a pass. All results are JSON-safe and contain no source project paths.
+static-mesh-modeling``). It checks that the Unreal Python host can import the
+modeling-acceptance contract, exports an empty ``dcc-mcp/model-state@1``, and
+exercises fixed review framing without fabricating a pass. All results are
+JSON-safe and contain no source project paths.
 """
 
 from __future__ import annotations

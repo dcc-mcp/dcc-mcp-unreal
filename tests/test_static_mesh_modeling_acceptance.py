@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import importlib.util
+import sys
+import types
+
 import pytest
 from dcc_mcp_core.verification import SCHEMA_MODEL_STATE, validate_state_export
 
@@ -188,9 +192,169 @@ def test_skill_tools_and_smoke_wiring_are_registered():
     ):
         assert (skill / "scripts" / f"{name}.py").is_file()
         assert f"name: {name}" in tools
-    smoke = (ROOT / "scripts/ue_static_mesh_modeling_smoke.py").read_text(encoding="utf-8")
+    smoke = (ROOT / "tests/ue_static_mesh_modeling_smoke.py").read_text(encoding="utf-8")
     assert "dcc-mcp/model-state" not in smoke or "fixture" in smoke
     assert "evaluate_review_evidence" in smoke
     assert "export_static_mesh_model_state" in smoke
     assert "static-mesh-modeling" in (ROOT / "scripts/run_ue_smoke.ps1").read_text(encoding="utf-8")
     assert "ue-static-mesh-smoke" in (ROOT / "justfile").read_text(encoding="utf-8")
+
+
+def _load_readback_module():
+    script = ROOT / "src/dcc_mcp_unreal/skills/unreal-modeling/scripts/_static_mesh_readback.py"
+    spec = importlib.util.spec_from_file_location("_static_mesh_readback_pip7327", script)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+class _FakeProperty:
+    def __init__(self, path_name=None, **values):
+        self._path_name = path_name
+        self._values = values
+
+    def get_path_name(self):
+        return self._path_name
+
+    def get_editor_property(self, name):
+        return self._values.get(name)
+
+
+class _FakeVector:
+    def __init__(self, x, y, z):
+        self.x, self.y, self.z = x, y, z
+
+
+class _FakeBounds:
+    origin = _FakeVector(0.0, 0.0, 0.0)
+    box_extent = _FakeVector(50.0, 50.0, 50.0)
+
+
+class _FakePackage:
+    def is_dirty(self):
+        return False
+
+
+class _FakeAsset:
+    def __init__(self):
+        self.nanite_settings = _FakeProperty(enabled=False)
+        self.asset_import_data = _FakeProperty(
+            dcc="blender",
+            source_asset="synthetic_cube",
+            source_hash="deadbeef",
+            unit_scale="m_to_cm",
+            axis_conversion="y_to_z",
+        )
+
+    def get_outer(self):
+        return _FakePackage()
+
+    def get_bounds(self):
+        return _FakeBounds()
+
+    def get_editor_property(self, name):
+        if name == "static_materials":
+            return [
+                _FakeProperty(
+                    material_slot_name="M_Synthetic",
+                    material_interface=_FakeProperty("/Game/Acceptance/M_Synthetic.M_Synthetic"),
+                )
+            ]
+        if name == "nanite_settings":
+            return self.nanite_settings
+        if name == "asset_import_data":
+            return self.asset_import_data
+        raise AttributeError(name)
+
+    def get_num_lods(self):
+        return 1
+
+    def get_num_uv_channels(self, lod):
+        return 1
+
+    def get_num_vertices(self, lod):
+        return 24
+
+    def get_num_triangles(self, lod):
+        return 12
+
+
+class _FakeSubsystem:
+    def get_num_uv_channels(self, asset, lod):
+        return 1
+
+    def get_simple_collision_count(self, asset):
+        return 1
+
+    def get_convex_collision_count(self, asset):
+        return 0
+
+
+class _FakeRegistry:
+    def get_assets_by_package_name(self, package_name):
+        return [
+            _FakeProperty(
+                object_path=package_name + ".SM_SyntheticCube",
+                asset_class_path="StaticMesh",
+                package_dirty=False,
+            )
+        ]
+
+
+class _FakeUnrealModule(types.ModuleType):
+    StaticMeshEditorSubsystem = type("StaticMeshEditorSubsystem", (), {})
+
+    class AssetRegistryHelpers:
+        @staticmethod
+        def get_asset_registry():
+            return _FakeRegistry()
+
+    @staticmethod
+    def get_editor_subsystem(_cls):
+        return _FakeSubsystem()
+
+    def load_asset(self, asset_path):
+        return self.asset
+
+
+def test_collect_static_mesh_record_chains_into_model_state_export():
+    readback = _load_readback_module()
+    fake_unreal = _FakeUnrealModule("unreal")
+    fake_unreal.asset = _FakeAsset()
+    record = readback.collect_static_mesh_record(fake_unreal, "/Game/Acceptance/SM_SyntheticCube")
+    assert record["identity"]["status"] == "observed"
+    assert record["identity"]["value"]["object_path"] == "/Game/Acceptance/SM_SyntheticCube.SM_SyntheticCube"
+    assert record["collision"]["status"] == "observed"
+    assert record["collision"]["simple_count"] == 1
+    assert record["build_status"]["status"] == "UpToDate"
+    assert record["build_status"]["nanite_enabled"] is False
+
+    state = export_static_mesh_model_state([record])
+    validate_state_export(state, SCHEMA_MODEL_STATE)
+    assert "euler" in state["unavailable"]
+    assert "non_manifold" in state["unavailable"]
+    assert state["readback"][0]["identity"]["object_path"] == "/Game/Acceptance/SM_SyntheticCube"
+    assert state["readback"][0]["collision"]["simple_count"] == 1
+    assert state["readback"][0]["collision"]["convex_count"] == 0
+    assert state["readback"][0]["build_status"]["build_state"] == "UpToDate"
+    assert state["readback"][0]["build_status"]["nanite_enabled"] is False
+    assert state["readback"][0]["material_slots"] == ["M_Synthetic"]
+
+
+def test_fail_verdict_is_not_downgraded_by_missing_evidence():
+    verdict = evaluate_model_acceptance(
+        {"unavailable": ["parts"]},
+        {**full_spec(), "required_parts": ["SM_Missing"]},
+        review_evidence=None,
+        editor_capabilities={"collision": False},
+    )
+    assert verdict["status"] == "fail"
+    assert verdict["review_evidence_status"] == "unknown"
+    assert verdict["passed"] is False
+
+
+@pytest.mark.parametrize("bad_path", ["/Game/", "/Game/SM_A/../SM_B"])
+def test_empty_or_traversal_game_asset_path_is_rejected(bad_path):
+    with pytest.raises(ModelingAcceptanceError):
+        export_static_mesh_model_state([synthetic_mesh(identity={"object_path": bad_path})])

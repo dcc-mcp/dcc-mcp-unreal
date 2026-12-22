@@ -47,20 +47,26 @@ def _identity(unreal, package_name: str, asset_obj) -> dict:
         if not matches:
             raise RuntimeError("AssetRegistry has no record for package")
         data = matches[0]
+        asset_class = _safe_str(_get_editor_property(data, "asset_class_path"))
+        if asset_class and "StaticMesh" not in asset_class:
+            raise RuntimeError("Asset is not a StaticMesh")
         dirty = None
         try:
             dirty = _get_editor_property(data, "package_dirty")
         except Exception:
             dirty = None
+        object_path = _safe_str(_get_editor_property(data, "object_path")) or package_name
         return {
-            "object_path": str(_get_editor_property(data, "object_path")) or package_name,
-            "asset_class": _safe_str(_get_editor_property(data, "asset_class_path")),
+            "object_path": object_path,
+            "asset_class": "StaticMesh",
             "package_dirty": bool(dirty) if dirty is not None else None,
         }
 
     result = observe("AssetRegistry.get_assets_by_package_name", read)
     if result["status"] == "observed":
         value = result["value"]
+        if not value.get("object_path"):
+            value["object_path"] = package_name
         value["asset_class"] = "StaticMesh"
         try:
             outer = asset_obj.get_outer() if asset_obj is not None else None
@@ -68,7 +74,6 @@ def _identity(unreal, package_name: str, asset_obj) -> dict:
                 value["package_dirty"] = bool(outer.is_dirty())
         except Exception:
             pass
-        value.pop("object_path", None)
     return result
 
 
@@ -144,10 +149,19 @@ def _collision(asset_obj, subsystem, source: str) -> dict:
         "convex_count": "get_convex_collision_count",
     }
     result = {"status": "observed", "source": source}
+    observed = True
     for field, method in reads.items():
-        result[field] = observe(source + "." + method, lambda method=method: int(getattr(subsystem, method)(asset_obj)))
-        if result[field]["status"] != "observed":
-            result["status"] = "unavailable"
+        entry = observe(source + "." + method, lambda method=method: int(getattr(subsystem, method)(asset_obj)))
+        if entry["status"] == "observed":
+            result[field] = entry["value"]
+            if entry["value"] < 0:
+                observed = False
+                result[field + "_reason"] = "Unreal returned a negative collision count"
+        else:
+            observed = False
+            result[field + "_reason"] = entry["reason"]
+    if not observed:
+        result["status"] = "unavailable"
     return result
 
 
@@ -155,21 +169,30 @@ def _build_status(asset_obj, subsystem, source: str) -> dict:
     result = {"status": "observed", "source": source}
     nanite = _get_editor_property(asset_obj, "nanite_settings")
     if nanite is not None:
-        result["nanite_enabled"] = observe(
+        nanite_entry = observe(
             "StaticMesh.nanite_settings.enabled",
             lambda: bool(_get_editor_property(nanite, "enabled")),
         )
     else:
-        result["nanite_enabled"] = {
+        nanite_entry = {
             "status": "unavailable",
             "reason": "nanite_settings is unavailable in this engine version",
         }
+    if nanite_entry["status"] == "observed":
+        result["nanite_enabled"] = nanite_entry["value"]
+    else:
+        result["nanite_enabled_reason"] = nanite_entry["reason"]
+
     build_state = observe(
         "StaticMesh.get_num_lods",
-        lambda: "built" if int(asset_obj.get_num_lods()) > 0 else "unbuilt",
+        lambda: "UpToDate" if int(asset_obj.get_num_lods()) > 0 else "Unbuilt",
     )
-    result["build_state"] = build_state
-    if any(entry["status"] != "observed" for entry in (result["nanite_enabled"], build_state)):
+    if build_state["status"] == "observed":
+        result["status"] = build_state["value"]
+    else:
+        result["status"] = "unavailable"
+        result["build_state_reason"] = build_state["reason"]
+    if nanite_entry["status"] != "observed" or build_state["status"] != "observed":
         result["status"] = "unavailable"
     return result
 

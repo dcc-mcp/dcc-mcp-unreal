@@ -75,6 +75,7 @@ def _clean_asset_path(value: Any, field: str) -> str:
         text = text.rsplit(".", 1)[0]
     if (
         not text.startswith("/Game/")
+        or text == "/Game/"
         or len(text) > 256
         or "\\" in text
         or ":" in text
@@ -141,10 +142,16 @@ def _slot_name(slot: Any, index: int, name: str) -> str:
     if isinstance(slot, str):
         return _clean_identifier(slot, f"{name}.material_slots[{index}]")
     slot_map = _as_mapping(slot, f"{name}.material_slots[{index}]")
-    for key in ("slot_name", "name", "material"):
+    for key in ("slot_name", "name"):
         candidate = slot_map.get(key)
         if isinstance(candidate, str) and candidate.strip():
             return _clean_identifier(candidate, f"{name}.material_slots[{index}].{key}")
+    material = slot_map.get("material")
+    if isinstance(material, str) and material.strip():
+        if _clean_asset_path(material, f"{name}.material_slots[{index}].material") != material.strip():
+            raise ModelingAcceptanceError(f"{name}.material_slots[{index}].material must be a sanitized /Game/... path")
+        leaf = material.strip().rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        return _clean_identifier(leaf, f"{name}.material_slots[{index}].material")
     return f"slot_{index}"
 
 
@@ -447,25 +454,27 @@ def evaluate_model_acceptance(
     result = validate_scene_vs_spec(dict(state_map), dict(spec_map)).to_dict()
 
     path = ["model-state"]
-    if editor_capabilities is not None:
-        caps = _as_mapping(editor_capabilities, "editor_capabilities")
-        missing_caps = sorted(
-            key for key, supported in caps.items() if supported is False and key in _CORE_CHECK_FOR_FIELD
-        )
-        if missing_caps:
-            path.append("editor-capabilities:" + ",".join(missing_caps))
-            result["status"] = "unknown"
-            result["passed"] = False
+    evidence_status = "unknown"
+    if result["status"] != "fail":
+        if editor_capabilities is not None:
+            caps = _as_mapping(editor_capabilities, "editor_capabilities")
+            missing_caps = sorted(
+                key for key, supported in caps.items() if supported is False and key in _CORE_CHECK_FOR_FIELD
+            )
+            if missing_caps:
+                path.append("editor-capabilities:" + ",".join(missing_caps))
+                result["status"] = "unknown"
+                result["passed"] = False
 
     if review_evidence is None:
-        path.append("review-evidence")
-        result["status"] = "unknown"
-        result["passed"] = False
-        evidence_status = "unknown"
+        if result["status"] != "fail":
+            path.append("review-evidence")
+            result["status"] = "unknown"
+            result["passed"] = False
     else:
         evidence = _as_mapping(review_evidence, "review_evidence")
         evidence_status = str(evidence.get("status", "unknown"))
-        if evidence_status != "pass":
+        if evidence_status != "pass" and result["status"] != "fail":
             path.append("review-evidence")
             result["status"] = "unknown" if evidence_status == "unknown" else "fail"
             result["passed"] = False

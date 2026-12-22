@@ -1,7 +1,7 @@
 param(
     [string]$Project = ".",
     [string]$UERoot = "",
-[ValidateSet("native", "python", "niagara", "niagara-commandlet", "acceptance-fixture", "static-mesh-modeling")]
+    [ValidateSet("native", "python", "niagara", "niagara-commandlet", "acceptance-fixture", "static-mesh-modeling")]
     [string]$Mode = "native"
 )
 
