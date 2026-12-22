@@ -8,7 +8,9 @@ from dcc_mcp_unreal.modeling_acceptance import ModelingAcceptanceError, evaluate
 
 
 @skill_entry
-def evaluate_modeling_acceptance(state=None, spec=None, review_evidence=None, editor_capabilities=None, **_kwargs) -> dict:
+def evaluate_modeling_acceptance(
+    state=None, spec=None, review_evidence=None, editor_capabilities=None, **_kwargs
+) -> dict:
     """Return pass, fail, or unknown; never treat missing evidence as a pass."""
     if state is None or spec is None:
         return skill_error("Missing state or spec", "Both state and spec objects are required")

@@ -240,9 +240,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
             for lod_index, raw_lod in enumerate(lods):
                 lod = _as_mapping(raw_lod, f"{name}.lods[{lod_index}]")
                 lod_uv = _non_negative_int(lod.get("uv_sets", 0), f"{name}.lods[{lod_index}].uv_sets")
-                lod_vertices = _non_negative_int(
-                    lod.get("vertex_count", 0), f"{name}.lods[{lod_index}].vertex_count"
-                )
+                lod_vertices = _non_negative_int(lod.get("vertex_count", 0), f"{name}.lods[{lod_index}].vertex_count")
                 row = {
                     "index": lod_index,
                     "uv_sets": lod_uv,
@@ -256,11 +254,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
             if lod_rows:
                 uv_sets = max(row["uv_sets"] for row in lod_rows)
                 vertex_count = sum(row["vertex_count"] for row in lod_rows)
-        unavailable.update(
-            _collect_unavailable(record, ("lods",))
-            if lod_rows
-            else {"uv_coverage"}
-        )
+        unavailable.update(_collect_unavailable(record, ("lods",)) if lod_rows else {"uv_coverage"})
 
         collision_observed, collision, _ = _observed_or_unavailable(record, "collision")
         collision_summary: dict[str, Any] = {
@@ -278,9 +272,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
         if build_observed and build is not None:
             build_map = _as_mapping(build, f"{name}.build_status")
             if "status" in build_map and build_map["status"] is not None:
-                build_summary["build_state"] = _clean_identifier(
-                    build_map["status"], f"{name}.build_status.status"
-                )
+                build_summary["build_state"] = _clean_identifier(build_map["status"], f"{name}.build_status.status")
             for field in ("nanite_enabled", "nanite_supported"):
                 if field in build_map and build_map[field] is not None:
                     if not isinstance(build_map[field], bool):
@@ -298,9 +290,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
             source_map = _as_mapping(source, f"{name}.source_handoff")
             for field in ("dcc", "source_asset", "source_hash", "unit_scale", "axis_conversion"):
                 if field in source_map and source_map[field] is not None:
-                    source_summary[field] = _clean_identifier(
-                        source_map[field], f"{name}.source_handoff.{field}"
-                    )
+                    source_summary[field] = _clean_identifier(source_map[field], f"{name}.source_handoff.{field}")
             if "unit_conversion_required" in source_map:
                 source_summary["unit_conversion_required"] = bool(source_map["unit_conversion_required"])
         unavailable.update(_collect_unavailable(record, ("source_handoff", "identity")))
@@ -384,9 +374,7 @@ def review_view_plan(
         "resolution": [width, height],
         "views": clean_views,
         "target": "active_viewport",
-        "plan": [
-            {"view": view, "target": "active_viewport", "resolution": [width, height]} for view in clean_views
-        ],
+        "plan": [{"view": view, "target": "active_viewport", "resolution": [width, height]} for view in clean_views],
     }
 
 
