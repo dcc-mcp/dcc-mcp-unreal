@@ -143,6 +143,46 @@ def test_unsupported_editor_capability_is_unknown():
     assert any("editor-capabilities" in source for source in verdict["unknown_sources"])
 
 
+def test_empty_export_declares_every_check_unavailable():
+    state = export_static_mesh_model_state([])
+    validate_state_export(state, SCHEMA_MODEL_STATE)
+    assert state["unavailable"] == sorted(MODEL_CHECK_NAMES)
+    assert state["objects"] == []
+    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "pass"})
+    assert verdict["status"] == "unknown"
+    assert verdict["passed"] is False
+
+
+def test_screenshot_status_preserves_fail_and_unknown_semantics():
+    error = evaluate_review_evidence([{**capture, "status": "error"} for capture in passing_captures()])
+    assert error["status"] == "fail"
+    assert any(f["check"] == "status" for f in error["failures"])
+    unknown = evaluate_review_evidence([{**capture, "status": "unavailable"} for capture in passing_captures()])
+    assert unknown["status"] == "fail"
+    assert any(f["check"] == "unavailable" for f in unknown["failures"])
+
+    state = export_static_mesh_model_state([synthetic_mesh()])
+    failed = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "error"})
+    assert failed["status"] == "fail"
+    assert failed["review_evidence_status"] == "error"
+    unavailable = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "unavailable"})
+    assert unavailable["status"] == "unknown"
+    assert "review-evidence" in unavailable["unknown_sources"]
+
+
+def test_incomplete_readback_never_passes_uv_or_transform_claims():
+    mesh = synthetic_mesh(
+        bounds={"status": "unavailable", "reason": "no bounds"}, lods=[{"uv_sets": 0, "vertex_count": 0}]
+    )
+    state = export_static_mesh_model_state([mesh])
+    assert "uv_coverage" in state["unavailable"]
+    assert "parts" not in state["unavailable"]
+    assert state["objects"][0]["transform"] == {}
+    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "pass"})
+    assert verdict["status"] == "unknown"
+    assert verdict["passed"] is False
+
+
 def test_failed_spec_check_reports_fail():
     state = export_static_mesh_model_state([synthetic_mesh()])
     spec = {**full_spec(), "required_parts": ["SM_Missing"]}

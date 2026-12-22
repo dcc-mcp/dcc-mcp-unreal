@@ -192,7 +192,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
     if len(assets) > MAX_ASSETS:
         raise ModelingAcceptanceError(f"at most {MAX_ASSETS} static meshes can be exported per call")
 
-    unavailable: set[str] = set()
+    unavailable: set[str] = set(MODEL_CHECK_NAMES)
     parts: list[str] = []
     hierarchy: list[str] = []
     meshes: list[dict[str, Any]] = []
@@ -208,6 +208,8 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
         seen.add(name)
         parts.append(name)
         hierarchy.append(name)
+        unavailable.discard("parts")
+        unavailable.discard("hierarchy")
 
         identity_observed, identity, _ = _observed_or_unavailable(record, "identity")
         if identity_observed:
@@ -261,7 +263,10 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
             if lod_rows:
                 uv_sets = max(row["uv_sets"] for row in lod_rows)
                 vertex_count = sum(row["vertex_count"] for row in lod_rows)
-        unavailable.update(_collect_unavailable(record, ("lods",)) if lod_rows else {"uv_coverage"})
+        if lod_rows and all(row["uv_sets"] > 0 and row["vertex_count"] > 0 for row in lod_rows):
+            unavailable.discard("uv_coverage")
+        else:
+            unavailable.add("uv_coverage")
 
         collision_observed, collision, _ = _observed_or_unavailable(record, "collision")
         collision_summary: dict[str, Any] = {
@@ -287,6 +292,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
                     build_summary[field] = build_map[field]
         if collision_observed and build_observed and _primitive_topology(record):
             is_non_manifold = False
+            unavailable.discard("non_manifold")
         else:
             is_non_manifold = False
             unavailable.add("non_manifold")
@@ -301,7 +307,9 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
             if "unit_conversion_required" in source_map:
                 source_summary["unit_conversion_required"] = bool(source_map["unit_conversion_required"])
         unavailable.update(_collect_unavailable(record, ("source_handoff", "identity")))
-        if not slots_observed or primary_material is None:
+        if slots_observed and primary_material is not None:
+            unavailable.discard("materials")
+        else:
             unavailable.add("materials")
 
         euler_observed, euler, _ = _observed_or_unavailable(record, "euler")
@@ -309,6 +317,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
             if not isinstance(euler, (list, tuple)) or len(euler) != 3:
                 raise ModelingAcceptanceError(f"{name}.euler must contain three numbers")
             euler_values = [_number(item, f"{name}.euler") for item in euler]
+            unavailable.discard("euler")
         else:
             euler_values = None
             unavailable.add("euler")
@@ -326,7 +335,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
         objects.append(
             {
                 "name": name,
-                "transform": {"translation": entry_bounds.get("min") if entry_bounds else [0.0, 0.0, 0.0]},
+                "transform": {"translation": list(entry_bounds["min"])} if entry_bounds else {},
                 **({"euler": euler_values} if euler_values is not None else {}),
             }
         )
@@ -423,8 +432,14 @@ def evaluate_review_evidence(
             failures.append({"view": view, "check": "hidden", "message": "window is hidden or blocked"})
         if capture.get("blank") or capture.get("is_blank"):
             failures.append({"view": view, "check": "blank", "message": "capture is blank"})
-        if capture.get("status") in ("unavailable", "unknown"):
-            failures.append({"view": view, "check": "unavailable", "message": "editor could not capture view"})
+    if any(capture.get("status") in ("error", "fail") for capture in by_view.values() if isinstance(capture, Mapping)):
+        failures.append({"view": "capture", "check": "status", "message": "editor reported failed capture"})
+    elif any(
+        capture.get("status") in ("unavailable", "unknown")
+        for capture in by_view.values()
+        if isinstance(capture, Mapping)
+    ):
+        failures.append({"view": "capture", "check": "unavailable", "message": "editor could not capture view"})
     status = "fail" if failures else "pass"
     return {
         "schema": "dcc-mcp-unreal.review-evidence.v1",
@@ -474,9 +489,12 @@ def evaluate_model_acceptance(
     else:
         evidence = _as_mapping(review_evidence, "review_evidence")
         evidence_status = str(evidence.get("status", "unknown"))
-        if evidence_status != "pass" and result["status"] != "fail":
+        if evidence_status in ("error", "fail"):
+            result["status"] = "fail"
+            result["passed"] = False
+        elif evidence_status != "pass" and result["status"] != "fail":
             path.append("review-evidence")
-            result["status"] = "unknown" if evidence_status == "unknown" else "fail"
+            result["status"] = "unknown"
             result["passed"] = False
 
     missing_checks = sorted(set(state_map.get("unavailable", [])))

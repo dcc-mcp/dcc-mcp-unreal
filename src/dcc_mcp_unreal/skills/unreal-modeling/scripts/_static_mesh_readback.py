@@ -48,7 +48,7 @@ def _identity(unreal, package_name: str, asset_obj) -> dict:
             raise RuntimeError("AssetRegistry has no record for package")
         data = matches[0]
         asset_class = _safe_str(_get_editor_property(data, "asset_class_path"))
-        if asset_class and "StaticMesh" not in asset_class:
+        if not asset_class or "StaticMesh" not in asset_class:
             raise RuntimeError("Asset is not a StaticMesh")
         dirty = None
         try:

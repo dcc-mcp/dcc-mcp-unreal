@@ -12,7 +12,7 @@ from dcc_mcp_unreal.modeling_acceptance import export_static_mesh_model_state as
 def export_static_mesh_model_state(assets=None, **_kwargs) -> dict:
     """Normalize bounded static-mesh readback into the core modeling-state schema."""
     if not isinstance(assets, list):
-        return skill_error("Invalid assets", "assets must be a non-empty array of readback records")
+        return skill_error("Invalid assets", "assets must be an array of readback records")
     try:
         state = build_model_state(assets)
     except ModelingAcceptanceError as exc:
