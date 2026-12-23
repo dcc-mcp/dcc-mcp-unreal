@@ -188,6 +188,7 @@ def _build_status(asset_obj, subsystem, source: str) -> dict:
     if nanite_entry["status"] == "observed":
         result["nanite_enabled"] = nanite_entry["value"]
     else:
+        result["status"] = "unavailable"
         result["nanite_enabled_reason"] = nanite_entry["reason"]
 
     # Unreal's Python API does not expose a reliable build-freshness state.

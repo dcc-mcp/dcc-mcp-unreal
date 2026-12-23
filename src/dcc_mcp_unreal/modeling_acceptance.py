@@ -126,7 +126,27 @@ _REQUIRED_FIELDS = (
 )
 
 
-def _record_unavailable(record: Mapping[str, Any]) -> set[str]:
+def _slot_material_path(slot: Any, index: int, name: str) -> str | None:
+    """Return the normalized full material path, or ``None`` when unbound."""
+    field = f"{name}.material_slots[{index}]"
+    if isinstance(slot, str):
+        return _clean_asset_path(slot, field)
+    slot_map = _as_mapping(slot, field)
+    material = slot_map.get("material")
+    if isinstance(material, str) and material.strip():
+        return _clean_asset_path(material, f"{field}.material")
+    return None
+
+
+def _slot_material(slot: Any, index: int, name: str) -> str | None:
+    """Return the sanitized material identity bound to a static-mesh slot."""
+    path = _slot_material_path(slot, index, name)
+    if path is None:
+        return None
+    return _clean_identifier(path.rsplit("/", 1)[-1].rsplit(".", 1)[0], f"{name}.material_slots[{index}].material")
+
+
+def _record_unavailable(record: Mapping[str, Any], name: str) -> set[str]:
     """Compute unavailable core checks for one readback record."""
     missing = set()
     for field, core_check in _REQUIRED_FIELDS:
@@ -134,8 +154,8 @@ def _record_unavailable(record: Mapping[str, Any]) -> set[str]:
         if not observed or value is None or value == [] or value == {}:
             missing.add(core_check)
         elif core_check == "materials" and (
-            any(isinstance(slot, Mapping) and slot.get("material") is None for slot in value)
-            or len({_slot_material(slot, i, "<record>") for i, slot in enumerate(value)}) != 1
+            any(_slot_material_path(slot, i, name) is None for i, slot in enumerate(value))
+            or len({_slot_material_path(slot, i, name) for i, slot in enumerate(value)}) != 1
         ):
             missing.add("materials")
         elif core_check == "uv_coverage" and not all(
@@ -163,19 +183,6 @@ def _normalize_bounds(value: Any, name: str) -> dict[str, list[float]]:
             raise ModelingAcceptanceError(f"{name}.bounds.{key} must contain three numbers")
         result[key] = [_number(item, f"{name}.bounds.{key}") for item in vector]
     return result
-
-
-def _slot_material(slot: Any, index: int, name: str) -> str | None:
-    """Return the sanitized material identity bound to a static-mesh slot."""
-    field = f"{name}.material_slots[{index}]"
-    if isinstance(slot, str):
-        return _clean_identifier(slot, field)
-    slot_map = _as_mapping(slot, field)
-    material = slot_map.get("material")
-    if isinstance(material, str) and material.strip():
-        _clean_asset_path(material, f"{field}.material")
-        return _clean_identifier(material.strip().rsplit("/", 1)[-1].rsplit(".", 1)[0], f"{field}.material")
-    return None
 
 
 def _slot_name(slot: Any, index: int, name: str) -> str:
@@ -244,7 +251,7 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
         seen.add(name)
         parts.append(name)
         hierarchy.append(name)
-        record_unavailable.update(_record_unavailable(record))
+        record_unavailable.update(_record_unavailable(record, name))
 
         identity_observed, identity, _ = _observed_or_unavailable(record, "identity")
         if identity_observed:
@@ -270,11 +277,15 @@ def export_static_mesh_model_state(assets: list[Mapping[str, Any]]) -> dict[str,
                 raise ModelingAcceptanceError(f"{name}.material_slots must be an array")
             slot_names = [_slot_name(slot, slot_index, name) for slot_index, slot in enumerate(slots)]
             slot_materials = [_slot_material(slot, slot_index, name) for slot_index, slot in enumerate(slots)]
+            material_paths = [_slot_material_path(slot, slot_index, name) for slot_index, slot in enumerate(slots)]
             bound_materials = [material for material in slot_materials if material is not None]
             # Core's material checker inspects only meshes[].material. A mesh
-            # with multiple distinct bindings cannot be represented without a
-            # false pass, so keep materials unavailable in that case.
-            primary_material = bound_materials[0] if len(set(bound_materials)) == 1 else None
+            # with multiple distinct bindings (including distinct packages with
+            # the same short name) cannot be represented without a false pass,
+            # so keep materials unavailable in that case.
+            primary_material = (
+                bound_materials[0] if len(set(material_paths)) == 1 and material_paths[0] is not None else None
+            )
         else:
             slot_names = []
             slot_materials = []
@@ -450,19 +461,23 @@ def evaluate_review_evidence(
             by_view[capture["view"]] = capture
 
     expected_resolution = framing["resolution"]
+    required_views = framing["views"]
     failures: list[dict[str, Any]] = []
     missing_evidence = False
-    for view in framing["views"]:
+    captured_required: list[str] = []
+    for view in required_views:
         capture = by_view.get(view)
         if capture is None:
             missing_evidence = True
             continue
+        captured_required.append(view)
         status = capture.get("status")
         if status in ("error", "fail"):
             failures.append({"view": view, "check": "status", "message": "editor reported failed capture"})
             continue
         if status in ("unavailable", "unknown"):
             missing_evidence = True
+            continue
         if capture.get("width") != expected_resolution[0] or capture.get("height") != expected_resolution[1]:
             failures.append({"view": view, "check": "resolution", "message": "capture resolution differs from plan"})
         if capture.get("target") not in (None, "active_viewport", "viewport", "scene_viewer"):
@@ -476,7 +491,7 @@ def evaluate_review_evidence(
         "schema": "dcc-mcp-unreal.review-evidence.v1",
         "status": status,
         "framing": framing,
-        "captured_views": sorted(by_view),
+        "captured_views": captured_required,
         "failures": failures,
         **({"reason": "required fixed-view capture evidence is missing or unavailable"} if missing_evidence else {}),
     }
@@ -524,13 +539,15 @@ def evaluate_model_acceptance(
             framing = _as_mapping(evidence.get("framing"), "review_evidence.framing")
             required_views = framing.get("views")
             captured_views = evidence.get("captured_views")
-            if (
+            if evidence.get("status") == "pass" and (
                 not isinstance(required_views, list)
                 or not required_views
                 or not isinstance(captured_views, list)
                 or any(view not in captured_views for view in required_views)
             ):
-                raise ModelingAcceptanceError("review_evidence must include captured_views for every required view")
+                raise ModelingAcceptanceError(
+                    "passing review_evidence must include captured_views for every required view"
+                )
         evidence_status = str(evidence.get("status", "unknown"))
         if evidence_status in ("error", "fail"):
             result["status"] = "fail"

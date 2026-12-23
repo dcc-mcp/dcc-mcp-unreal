@@ -49,8 +49,9 @@ observed zero as proof of a passing check.
 ## Data handling
 
 Use synthetic fixtures and sanitized asset identifiers only. Exported paths are
-restricted to `/Game/...`; local disk paths and user names are rejected. Callers
-must sanitize private asset identifiers before invoking these tools.
+restricted to `/Game/...`; local disk paths are rejected, but the tools do not
+inspect asset names for private identifiers. Callers must sanitize private asset
+identifiers before invoking these tools.
 
 ## Scripts
 
