@@ -147,7 +147,27 @@ class UnrealMainThreadDispatcher(HostUiDispatcherBase):
             raise RuntimeError("Recursive Unreal queue draining is not supported")
         self._draining = True
         try:
-            return super().drain_queue(budget_ms)
+            with self._lock:
+                had_chunked_work = bool(self._chunked_queue)
+            executed, pending = super().drain_queue(budget_ms)
+            # One chunk step can consume the whole cooperative budget on coarse
+            # clocks (Windows time.monotonic() ticks every ~15.6 ms), leaving
+            # queued main jobs untouched. Allow one extra main-queue drain only
+            # when a chunk had consumed the initial budget and has finished.
+            # Re-check chunked work before every pass so a callable cannot
+            # advance the same runner multiple times within one Slate pump.
+            if had_chunked_work and pending and budget_ms > 0 and not self._chunked_queue:
+                for _ in range(min(pending, 16)):
+                    with self._lock:
+                        if self._chunked_queue:
+                            break
+                    more, next_pending = super().drain_queue(budget_ms)
+                    executed += more
+                    if more == 0 or next_pending >= pending:
+                        pending = next_pending
+                        break
+                    pending = next_pending
+            return executed, pending
         finally:
             self._draining = False
 

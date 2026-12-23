@@ -1,7 +1,7 @@
 param(
     [string]$Project = ".",
     [string]$UERoot = "",
-[ValidateSet("native", "python", "niagara", "niagara-commandlet", "acceptance-fixture")]
+    [ValidateSet("native", "python", "niagara", "niagara-commandlet", "acceptance-fixture", "static-mesh-modeling")]
     [string]$Mode = "native"
 )
 
@@ -35,6 +35,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 $scriptName = switch ($Mode) {
     "niagara-commandlet" { "ue_niagara_commandlet.py"; break }
     "acceptance-fixture" { "ue_acceptance_fixture.py"; break }
+    "static-mesh-modeling" { "ue_static_mesh_modeling_smoke.py"; break }
     default { "ue_smoke.py" }
 }
 $scriptPath = Join-Path $repoRoot "tests\$scriptName"

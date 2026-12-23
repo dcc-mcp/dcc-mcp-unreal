@@ -1,0 +1,113 @@
+tools:
+  - name: export_static_mesh_model_state
+    description: Export a bounded dcc-mcp/model-state@1 payload from static-mesh readback with explicit unavailable checks.
+    source_file: scripts/export_static_mesh_model_state.py
+    execution: sync
+    affinity: any
+    enforce_thread_affinity: false
+    timeout_hint_secs: 30
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      required: [assets]
+      properties:
+        assets:
+          type: array
+          maxItems: 64
+          items:
+            type: object
+          description: Bounded static-mesh readback records with sanitized names and observed/unavailable fields.
+    next-tools:
+      on-success: [unreal_modeling__evaluate_modeling_acceptance]
+      on-failure: [dcc_diagnostics__audit_log]
+
+  - name: get_static_mesh_readback
+    description: Read bounded static-mesh identity, bounds, material slots, LODs, collision, build status, and source handoff from the active editor.
+    source_file: scripts/get_static_mesh_readback.py
+    execution: sync
+    affinity: main
+    enforce_thread_affinity: false
+    timeout_hint_secs: 45
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      required: [asset_paths]
+      properties:
+        asset_paths:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items:
+            type: string
+          description: Sanitized Unreal /Game/... static-mesh package or object paths.
+    next-tools:
+      on-success: [unreal_modeling__export_static_mesh_model_state]
+      on-failure: [dcc_diagnostics__audit_log]
+
+  - name: plan_modeling_review_views
+    description: Emit deterministic fixed review framing (front, side, top, three-quarter) and optionally validate capture metadata against it.
+    source_file: scripts/plan_modeling_review_views.py
+    execution: sync
+    affinity: any
+    enforce_thread_affinity: false
+    timeout_hint_secs: 10
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      properties:
+        resolution:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: integer
+            minimum: 1
+          default: [1920, 1080]
+        views:
+          type: array
+          items:
+            type: string
+            enum: [front, side, top, three_quarter]
+          default: [front, side, top, three_quarter]
+        captures:
+          type: array
+          items:
+            type: object
+          description: Optional capture metadata to evaluate against the fixed framing.
+    next-tools:
+      on-success: [unreal_modeling__evaluate_modeling_acceptance]
+
+  - name: evaluate_modeling_acceptance
+    description: Evaluate model-spec@1 against a model-state@1 export and fixed-view evidence; report pass, fail, or unknown without treating missing evidence as a pass.
+    source_file: scripts/evaluate_modeling_acceptance.py
+    execution: sync
+    affinity: any
+    enforce_thread_affinity: false
+    timeout_hint_secs: 15
+    read_only: true
+    destructive: false
+    idempotent: true
+    input_schema:
+      type: object
+      required: [state, spec]
+      properties:
+        state:
+          type: object
+          description: dcc-mcp/model-state@1 payload.
+        spec:
+          type: object
+          description: Strict dcc-mcp/model-spec@1 document.
+        review_evidence:
+          type: object
+          description: Result of plan_modeling_review_views with captures; omitted means unknown.
+        editor_capabilities:
+          type: object
+          description: Optional per-capability editor/plugin readiness booleans.
+    next-tools:
+      on-failure: [dcc_diagnostics__audit_log]
