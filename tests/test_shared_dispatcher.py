@@ -179,6 +179,27 @@ def test_chunk_exception_does_not_stop_other_jobs(slate):
     dispatcher.close()
 
 
+def test_drain_services_queued_jobs_after_budget_exhausted_by_chunk_step(slate, monkeypatch):
+    import time as time_module
+
+    # A coarse clock can advance by a full 15.6 ms tick during one chunk step,
+    # exhausting the cooperative budget before the main queue is checked.
+    monkeypatch.setattr(time_module, "monotonic", lambda: 0.0)
+    dispatcher = UnrealMainThreadDispatcher()
+    outcomes = []
+    other = []
+
+    def fail():
+        raise ValueError("bounded-step-failed")
+
+    dispatcher.submit_chunked_runner("bad", ChunkedRunner(iter([fail])), on_complete=outcomes.append)
+    dispatcher.submit_async_callable("other", lambda: other.append(True))
+    slate.callbacks[0](0)
+    assert other == [True]
+    assert len(outcomes) == 1 and not outcomes[0]["success"]
+    dispatcher.close()
+
+
 def test_worker_close_wakes_waiters_then_detaches_on_host(slate):
     dispatcher = UnrealMainThreadDispatcher(timeout_secs=1)
     outcomes = []

@@ -147,7 +147,20 @@ class UnrealMainThreadDispatcher(HostUiDispatcherBase):
             raise RuntimeError("Recursive Unreal queue draining is not supported")
         self._draining = True
         try:
-            return super().drain_queue(budget_ms)
+            executed, pending = super().drain_queue(budget_ms)
+            # One chunk step can consume the whole cooperative budget on coarse
+            # clocks (Windows time.monotonic() ticks every ~15.6 ms), leaving
+            # queued main jobs untouched. Once chunk checkpoints are done, drain
+            # the remaining main queue without advancing another chunk.
+            if pending and budget_ms > 0 and not self._chunked_queue:
+                for _ in range(min(pending, 16)):
+                    more, next_pending = super().drain_queue(budget_ms)
+                    executed += more
+                    if more == 0 or next_pending >= pending:
+                        pending = next_pending
+                        break
+                    pending = next_pending
+            return executed, pending
         finally:
             self._draining = False
 
