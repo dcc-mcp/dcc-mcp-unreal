@@ -182,21 +182,80 @@ def test_chunk_exception_does_not_stop_other_jobs(slate):
 def test_drain_services_queued_jobs_after_budget_exhausted_by_chunk_step(slate, monkeypatch):
     import time as time_module
 
+    import dcc_mcp_unreal.server as server_module
+
     # A coarse clock can advance by a full 15.6 ms tick during one chunk step,
     # exhausting the cooperative budget before the main queue is checked.
-    monkeypatch.setattr(time_module, "monotonic", lambda: 0.0)
+    clock = [0.0]
+    monkeypatch.setattr(time_module, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(server_module, "_DISPATCH_BUDGET_MS", 4.0)
     dispatcher = UnrealMainThreadDispatcher()
     outcomes = []
     other = []
 
     def fail():
+        clock[0] += 0.0156
         raise ValueError("bounded-step-failed")
 
     dispatcher.submit_chunked_runner("bad", ChunkedRunner(iter([fail])), on_complete=outcomes.append)
     dispatcher.submit_async_callable("other", lambda: other.append(True))
-    slate.callbacks[0](0)
+    executed, pending = dispatcher.drain_queue(4.0)
+    assert (executed, pending) == (2, 0)
     assert other == [True]
     assert len(outcomes) == 1 and not outcomes[0]["success"]
+    dispatcher.close()
+
+
+def test_extra_drain_is_bounded_to_chunk_budget_recovery(slate, monkeypatch):
+    import time as time_module
+
+    import dcc_mcp_unreal.server as server_module
+
+    clock = [0.0]
+    monkeypatch.setattr(time_module, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(server_module, "_DISPATCH_BUDGET_MS", 4.0)
+    dispatcher = UnrealMainThreadDispatcher()
+    drains = []
+    original_drain = HostUiDispatcherBase.drain_queue
+    monkeypatch.setattr(
+        HostUiDispatcherBase,
+        "drain_queue",
+        lambda self, budget_ms: (drains.append(budget_ms), original_drain(self, budget_ms))[1],
+    )
+    for index in range(8):
+        dispatcher.submit_async_callable(f"job-{index}", lambda: clock.__setitem__(0, clock[0] + 0.001))
+    executed, pending = dispatcher.drain_queue(4.0)
+    assert (executed, pending) == (4, 4)
+    assert len(drains) == 1
+    assert dispatcher.queue_size() == 4
+    dispatcher.close()
+
+
+def test_extra_drain_stops_when_main_job_enqueues_a_chunk(slate, monkeypatch):
+    import time as time_module
+
+    import dcc_mcp_unreal.server as server_module
+
+    clock = [0.0]
+    monkeypatch.setattr(time_module, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(server_module, "_DISPATCH_BUDGET_MS", 4.0)
+    dispatcher = UnrealMainThreadDispatcher()
+    steps = []
+
+    def fail():
+        clock[0] += 0.0156
+        raise ValueError("bounded-step-failed")
+
+    def enqueue_runner():
+        dispatcher.submit_chunked_runner("late", ChunkedRunner(iter([lambda: steps.append("late")])))
+
+    dispatcher.submit_chunked_runner("bad", ChunkedRunner(iter([fail])))
+    dispatcher.submit_async_callable("enqueue", enqueue_runner)
+    slate.callbacks[0](0)
+    assert steps == []
+    assert dispatcher.queue_size() == 1
+    slate.callbacks[0](0)
+    assert steps == ["late"]
     dispatcher.close()
 
 

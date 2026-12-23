@@ -48,8 +48,12 @@ def _identity(unreal, package_name: str, asset_obj) -> dict:
             raise RuntimeError("AssetRegistry has no record for package")
         data = matches[0]
         asset_class = _safe_str(_get_editor_property(data, "asset_class_path"))
-        if not asset_class or "StaticMesh" not in asset_class:
+        if asset_class is None:
+            asset_class_obj = getattr(asset_obj, "get_class", None)
+            asset_class = _safe_str(asset_class_obj().get_name()) if callable(asset_class_obj) else None
+        if asset_class and "StaticMesh" not in asset_class:
             raise RuntimeError("Asset is not a StaticMesh")
+        asset_class = "StaticMesh" if asset_class else "unavailable"
         dirty = None
         try:
             dirty = _get_editor_property(data, "package_dirty")
@@ -58,7 +62,7 @@ def _identity(unreal, package_name: str, asset_obj) -> dict:
         object_path = _safe_str(_get_editor_property(data, "object_path")) or package_name
         return {
             "object_path": object_path,
-            "asset_class": "StaticMesh",
+            "asset_class": asset_class or "unavailable",
             "package_dirty": bool(dirty) if dirty is not None else None,
         }
 
@@ -67,7 +71,6 @@ def _identity(unreal, package_name: str, asset_obj) -> dict:
         value = result["value"]
         if not value.get("object_path"):
             value["object_path"] = package_name
-        value["asset_class"] = "StaticMesh"
         try:
             outer = asset_obj.get_outer() if asset_obj is not None else None
             if outer is not None and hasattr(outer, "is_dirty"):
@@ -169,10 +172,14 @@ def _build_status(asset_obj, subsystem, source: str) -> dict:
     result = {"status": "observed", "source": source}
     nanite = _get_editor_property(asset_obj, "nanite_settings")
     if nanite is not None:
-        nanite_entry = observe(
-            "StaticMesh.nanite_settings.enabled",
-            lambda: bool(_get_editor_property(nanite, "enabled")),
-        )
+
+        def read_nanite():
+            enabled = _get_editor_property(nanite, "enabled")
+            if not isinstance(enabled, bool):
+                raise RuntimeError("nanite_settings.enabled is not a readable boolean")
+            return enabled
+
+        nanite_entry = observe("StaticMesh.nanite_settings.enabled", read_nanite)
     else:
         nanite_entry = {
             "status": "unavailable",
@@ -183,17 +190,10 @@ def _build_status(asset_obj, subsystem, source: str) -> dict:
     else:
         result["nanite_enabled_reason"] = nanite_entry["reason"]
 
-    build_state = observe(
-        "StaticMesh.get_num_lods",
-        lambda: "UpToDate" if int(asset_obj.get_num_lods()) > 0 else "Unbuilt",
-    )
-    if build_state["status"] == "observed":
-        result["status"] = build_state["value"]
-    else:
-        result["status"] = "unavailable"
-        result["build_state_reason"] = build_state["reason"]
-    if nanite_entry["status"] != "observed" or build_state["status"] != "observed":
-        result["status"] = "unavailable"
+    # Unreal's Python API does not expose a reliable build-freshness state.
+    # Report it as unknown rather than inferring freshness from LOD count.
+    result["build_state"] = "unknown"
+    result["build_state_reason"] = "Unreal Python does not expose a reliable static-mesh build state"
     return result
 
 
@@ -224,13 +224,11 @@ def collect_static_mesh_record(unreal, asset_path: str, name: str | None = None)
             "name": name or package_name.rsplit("/", 1)[-1],
             "identity": {"status": "unavailable", "reason": "Asset could not be loaded"},
             "object_path": package_name,
-            "asset_class": "StaticMesh",
             "capabilities": {key: False for key in _REVIEW_CAPABILITIES},
         }
     record = {
         "name": name or package_name.rsplit("/", 1)[-1],
         "object_path": package_name,
-        "asset_class": "StaticMesh",
         "identity": _identity(unreal, package_name, asset_obj),
         "bounds": _bounds(asset_obj),
         "material_slots": _material_slots(asset_obj),

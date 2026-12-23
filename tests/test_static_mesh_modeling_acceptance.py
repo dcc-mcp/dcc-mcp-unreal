@@ -32,7 +32,7 @@ def synthetic_mesh(**overrides):
             "package_dirty": False,
         },
         "bounds": {"min": [-50.0, -50.0, -50.0], "max": [50.0, 50.0, 50.0]},
-        "material_slots": [{"slot_name": "M_Synthetic", "material": None}],
+        "material_slots": [{"slot_name": "M_Synthetic", "material": "/Game/Acceptance/M_Synthetic.M_Synthetic"}],
         "lods": [{"uv_sets": 1, "vertex_count": 24, "triangle_count": 12}],
         "collision": {"simple_count": 1, "convex_count": 0},
         "build_status": {"status": "UpToDate", "nanite_enabled": False},
@@ -61,7 +61,13 @@ def full_spec():
 
 def passing_captures(resolution=DEFAULT_REVIEW_RESOLUTION):
     return [
-        {"view": view, "width": resolution[0], "height": resolution[1], "target": "active_viewport"}
+        {
+            "view": view,
+            "status": "pass",
+            "width": resolution[0],
+            "height": resolution[1],
+            "target": "active_viewport",
+        }
         for view in REVIEW_VIEWS
     ]
 
@@ -93,7 +99,9 @@ def test_missing_facts_are_declared_unavailable_not_synthetic_zeroes():
     assert set(state["unavailable"]) == set(MODEL_CHECK_NAMES)
     assert state["meshes"][0]["uv_sets"] == 0
     assert state["meshes"][0]["material"] is None
-    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "pass"})
+    verdict = evaluate_model_acceptance(
+        state, full_spec(), review_evidence=evaluate_review_evidence(passing_captures())
+    )
     assert verdict["status"] == "unknown"
     assert verdict["passed"] is False
     assert "model-state" in verdict["unknown_sources"]
@@ -108,7 +116,9 @@ def test_explicit_unavailable_observations_roll_up_to_unknown():
     state = export_static_mesh_model_state([mesh])
     assert "non_manifold" in state["unavailable"]
     assert state["readback"][0]["collision"]["status"] == "unknown"
-    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "pass"})
+    verdict = evaluate_model_acceptance(
+        state, full_spec(), review_evidence=evaluate_review_evidence(passing_captures())
+    )
     assert verdict["status"] == "unknown"
     assert verdict["passed"] is False
 
@@ -136,7 +146,7 @@ def test_unsupported_editor_capability_is_unknown():
     verdict = evaluate_model_acceptance(
         state,
         full_spec(),
-        review_evidence={"status": "pass"},
+        review_evidence=evaluate_review_evidence(passing_captures()),
         editor_capabilities={"collision": False, "build_status": True},
     )
     assert verdict["status"] == "unknown"
@@ -148,7 +158,9 @@ def test_empty_export_declares_every_check_unavailable():
     validate_state_export(state, SCHEMA_MODEL_STATE)
     assert state["unavailable"] == sorted(MODEL_CHECK_NAMES)
     assert state["objects"] == []
-    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "pass"})
+    verdict = evaluate_model_acceptance(
+        state, full_spec(), review_evidence=evaluate_review_evidence(passing_captures())
+    )
     assert verdict["status"] == "unknown"
     assert verdict["passed"] is False
 
@@ -158,8 +170,8 @@ def test_screenshot_status_preserves_fail_and_unknown_semantics():
     assert error["status"] == "fail"
     assert any(f["check"] == "status" for f in error["failures"])
     unknown = evaluate_review_evidence([{**capture, "status": "unavailable"} for capture in passing_captures()])
-    assert unknown["status"] == "fail"
-    assert any(f["check"] == "unavailable" for f in unknown["failures"])
+    assert unknown["status"] == "unknown"
+    assert unknown["failures"] == []
 
     state = export_static_mesh_model_state([synthetic_mesh()])
     failed = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "error"})
@@ -176,9 +188,11 @@ def test_incomplete_readback_never_passes_uv_or_transform_claims():
     )
     state = export_static_mesh_model_state([mesh])
     assert "uv_coverage" in state["unavailable"]
-    assert "parts" not in state["unavailable"]
+    assert "parts" in state["unavailable"]
     assert state["objects"][0]["transform"] == {}
-    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence={"status": "pass"})
+    verdict = evaluate_model_acceptance(
+        state, full_spec(), review_evidence=evaluate_review_evidence(passing_captures())
+    )
     assert verdict["status"] == "unknown"
     assert verdict["passed"] is False
 
@@ -186,7 +200,7 @@ def test_incomplete_readback_never_passes_uv_or_transform_claims():
 def test_failed_spec_check_reports_fail():
     state = export_static_mesh_model_state([synthetic_mesh()])
     spec = {**full_spec(), "required_parts": ["SM_Missing"]}
-    verdict = evaluate_model_acceptance(state, spec, review_evidence={"status": "pass"})
+    verdict = evaluate_model_acceptance(state, spec, review_evidence=evaluate_review_evidence(passing_captures()))
     assert verdict["status"] == "fail"
     assert verdict["passed"] is False
     assert any(failure["check"] == "parts" for failure in verdict["failures"])
@@ -199,8 +213,8 @@ def test_fixed_review_framing_is_deterministic_and_validates_captures():
     assert evaluate_review_evidence(None)["status"] == "unknown"
     bad = passing_captures()[:-1]
     result = evaluate_review_evidence(bad)
-    assert result["status"] == "fail"
-    assert any(failure["check"] == "missing" for failure in result["failures"])
+    assert result["status"] == "unknown"
+    assert result["failures"] == []
     blank = passing_captures()
     blank[0]["blank"] = True
     assert any(f["check"] == "blank" for f in evaluate_review_evidence(blank)["failures"])
@@ -332,11 +346,14 @@ class _FakeSubsystem:
 
 
 class _FakeRegistry:
+    def __init__(self, asset_class_path="StaticMesh"):
+        self.asset_class_path = asset_class_path
+
     def get_assets_by_package_name(self, package_name):
         return [
             _FakeProperty(
                 object_path=package_name + ".SM_SyntheticCube",
-                asset_class_path="StaticMesh",
+                asset_class_path=self.asset_class_path,
                 package_dirty=False,
             )
         ]
@@ -367,7 +384,8 @@ def test_collect_static_mesh_record_chains_into_model_state_export():
     assert record["identity"]["value"]["object_path"] == "/Game/Acceptance/SM_SyntheticCube.SM_SyntheticCube"
     assert record["collision"]["status"] == "observed"
     assert record["collision"]["simple_count"] == 1
-    assert record["build_status"]["status"] == "UpToDate"
+    assert record["build_status"]["status"] == "observed"
+    assert record["build_status"]["build_state"] == "unknown"
     assert record["build_status"]["nanite_enabled"] is False
 
     state = export_static_mesh_model_state([record])
@@ -377,9 +395,12 @@ def test_collect_static_mesh_record_chains_into_model_state_export():
     assert state["readback"][0]["identity"]["object_path"] == "/Game/Acceptance/SM_SyntheticCube"
     assert state["readback"][0]["collision"]["simple_count"] == 1
     assert state["readback"][0]["collision"]["convex_count"] == 0
-    assert state["readback"][0]["build_status"]["build_state"] == "UpToDate"
+    assert state["readback"][0]["build_status"]["status"] == "observed"
     assert state["readback"][0]["build_status"]["nanite_enabled"] is False
     assert state["readback"][0]["material_slots"] == ["M_Synthetic"]
+    assert state["readback"][0]["material_bindings"] == ["M_Synthetic"]
+    assert record["build_status"]["status"] == "observed"
+    assert record["build_status"]["build_state"] == "unknown"
 
 
 def test_fail_verdict_is_not_downgraded_by_missing_evidence():
@@ -398,3 +419,111 @@ def test_fail_verdict_is_not_downgraded_by_missing_evidence():
 def test_empty_or_traversal_game_asset_path_is_rejected(bad_path):
     with pytest.raises(ModelingAcceptanceError):
         export_static_mesh_model_state([synthetic_mesh(identity={"object_path": bad_path})])
+
+
+def test_legal_object_path_material_binding_and_slot_name_are_distinct():
+    mesh = synthetic_mesh(
+        material_slots=[{"slot_name": "Body", "material": "/Game/Acceptance/M_Synthetic.M_Synthetic"}]
+    )
+    state = export_static_mesh_model_state([mesh])
+    assert state["meshes"][0]["material"] == "M_Synthetic"
+    assert state["readback"][0]["material_slots"] == ["Body"]
+    assert state["readback"][0]["material_bindings"] == ["M_Synthetic"]
+
+
+def test_multiple_distinct_material_bindings_never_pass_core_material_check():
+    mesh = synthetic_mesh(
+        material_slots=[
+            {"slot_name": "A", "material": "/Game/Acceptance/M_Synthetic.M_Synthetic"},
+            {"slot_name": "B", "material": "/Game/Acceptance/M_Other.M_Other"},
+        ]
+    )
+    state = export_static_mesh_model_state([mesh])
+    assert state["meshes"][0]["material"] is None
+    assert state["readback"][0]["material_bindings"] == ["M_Synthetic", "M_Other"]
+    assert "materials" in state["unavailable"]
+    verdict = evaluate_model_acceptance(
+        state, full_spec(), review_evidence=evaluate_review_evidence(passing_captures())
+    )
+    assert verdict["status"] == "unknown"
+
+
+def test_missing_facts_are_unioned_across_all_records_in_batch():
+    complete = synthetic_mesh()
+    missing_euler = synthetic_mesh(name="SM_NoEuler")
+    missing_euler.pop("euler")
+    state = export_static_mesh_model_state([missing_euler, complete])
+    assert "euler" in state["unavailable"]
+
+    complete_bounds = synthetic_mesh(name="SM_A")
+    missing_bounds = synthetic_mesh(name="SM_B", bounds={"status": "unavailable", "reason": "no bounds"})
+    state = export_static_mesh_model_state([missing_bounds, complete_bounds])
+    assert "parts" in state["unavailable"]
+    verdict = evaluate_model_acceptance(
+        state,
+        {**full_spec(), "required_parts": ["SM_A", "SM_B"], "required_hierarchy": ["SM_A", "SM_B"]},
+        review_evidence=evaluate_review_evidence(passing_captures()),
+    )
+    assert verdict["status"] == "unknown"
+
+
+def test_review_evidence_rejects_incomplete_or_wrong_schema_documents():
+    state = export_static_mesh_model_state([synthetic_mesh()])
+    for bad in (
+        {
+            "schema": "dcc-mcp-unreal.review-evidence.v1",
+            "status": "pass",
+            "framing": {"views": list(REVIEW_VIEWS)},
+            "captured_views": [],
+        },
+        {
+            "schema": "dcc-mcp-unreal.review-evidence.v1",
+            "status": "pass",
+            "framing": {"views": list(REVIEW_VIEWS)},
+            "captured_views": ["front"],
+        },
+    ):
+        with pytest.raises(ModelingAcceptanceError):
+            evaluate_model_acceptance(state, full_spec(), review_evidence=bad)
+
+
+def test_extra_unplanned_capture_cannot_fail_passing_evaluation():
+    captures = passing_captures() + [{"view": "debug", "status": "error"}]
+    evidence = evaluate_review_evidence(captures)
+    assert evidence["status"] == "pass"
+    assert "debug" in evidence["captured_views"]
+    state = export_static_mesh_model_state([synthetic_mesh()])
+    verdict = evaluate_model_acceptance(state, full_spec(), review_evidence=evidence)
+    assert verdict["status"] == "pass"
+
+
+def test_missing_uv_sets_and_bounds_do_not_fabricate_coverage_or_translation():
+    mesh = synthetic_mesh(
+        bounds=None,
+        lods=[{"vertex_count": 24}, {"uv_sets": 1, "vertex_count": 12}],
+    )
+    state = export_static_mesh_model_state([mesh])
+    assert "parts" in state["unavailable"]
+    assert "uv_coverage" in state["unavailable"]
+    assert state["meshes"][0]["uv_sets"] == 0
+    assert state["objects"][0]["transform"] == {}
+    assert state["readback"][0]["lods"][0] == {"index": 0, "vertex_count": 24}
+
+
+def test_readback_nanite_non_bool_is_unavailable_and_identity_requires_static_mesh():
+    readback = _load_readback_module()
+    fake_unreal = _FakeUnrealModule("unreal")
+    fake_unreal.asset = _FakeAsset()
+    fake_unreal.asset.nanite_settings = _FakeProperty(enabled=None)
+    record = readback.collect_static_mesh_record(fake_unreal, "/Game/Acceptance/SM_SyntheticCube")
+    assert record["build_status"]["status"] == "observed"
+    assert "nanite_enabled" not in record["build_status"]
+    assert "nanite_enabled_reason" in record["build_status"]
+    assert record["capabilities"]["build_status"] is True
+
+    fake_unreal.asset = _FakeAsset()
+    fake_unreal.registry = _FakeRegistry(asset_class_path="/Script/Engine.Texture2D")
+    fake_unreal.AssetRegistryHelpers.get_asset_registry = staticmethod(lambda: fake_unreal.registry)
+    record = readback.collect_static_mesh_record(fake_unreal, "/Game/Acceptance/SM_SyntheticCube")
+    assert record["identity"]["status"] == "unavailable"
+    assert record["capabilities"]["identity"] is False
