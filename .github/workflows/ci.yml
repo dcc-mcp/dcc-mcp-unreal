@@ -5,7 +5,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, labeled]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -14,7 +13,6 @@ concurrency:
 jobs:
   test:
     name: Test (Python ${{ matrix.python-version }} / ${{ matrix.os }})
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -23,7 +21,7 @@ jobs:
         # Supported runtime matrix: Python 3.9+
         # Ubuntu 26.04 has no setup-python 3.9 distribution; retain the
         # supported Python matrix on the compatible Ubuntu 24.04 image.
-        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:macos')) && '["ubuntu-24.04","windows-latest","macos-26"]' || '["ubuntu-24.04","windows-latest"]') }}
+        os: [ubuntu-24.04, windows-latest]
         python-version: ["3.9", "3.10", "3.11", "3.12"]
 
     steps:
@@ -44,7 +42,6 @@ jobs:
 
   core-dispatcher-floor:
     name: Shared dispatcher at Core minimum
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,7 +59,6 @@ jobs:
     # published Core -- including versions the pin excludes -- so a Core minor that breaks the
     # Install SOP contract shows up here instead of silently landing in the main matrix.
     name: core-latest compatibility
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
@@ -100,7 +96,6 @@ jobs:
 
   lint:
     name: Lint
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -121,7 +116,6 @@ jobs:
 
   lint-skills:
     name: Lint Skills
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -142,7 +136,6 @@ jobs:
   # Deliberately NOT a required status check.
   release-workflow-integrity:
     name: Release workflow integrity
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -181,7 +174,6 @@ jobs:
 
   agent-quickstart-contract:
     name: Agent quickstart contract
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -208,7 +200,6 @@ jobs:
 
   install-sop-smoke:
     name: Install SOP lifecycle smoke
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -273,7 +264,6 @@ jobs:
 
   package-unreal-plugin:
     name: Package Unreal Plugin
-    if: github.event_name != 'pull_request' || github.event.action != 'labeled'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

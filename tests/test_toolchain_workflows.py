@@ -9,6 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 BUILD_WORKFLOW = ROOT / ".github" / "workflows" / "build-uplugin.yml"
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
+CI_MACOS_WORKFLOW = ROOT / ".github" / "workflows" / "ci-macos.yml"
 RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 RELEASE_CONFIG = ROOT / "release-please-config.json"
 VERSION_MODULE = ROOT / "src" / "dcc_mcp_unreal" / "__version__.py"
@@ -396,22 +397,35 @@ def test_ci_supports_python_39_and_newer() -> None:
     assert versions == ["3.9", "3.10", "3.11", "3.12"]
 
 
-def test_ci_gates_macos_lane_behind_label_and_triggers_on_labeled() -> None:
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    on_block = workflow.get("on", workflow.get(True))
-    assert on_block["pull_request"]["types"] == ["opened", "synchronize", "reopened", "labeled"]
+def test_ci_excludes_labeled_trigger_and_delegates_macos_lane() -> None:
+    ci = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    ci_on = ci.get("on", ci.get(True))
+    pr_types = ci_on["pull_request"].get("types", [])
+    assert "labeled" not in pr_types
 
-    jobs = workflow["jobs"]
-    matrix_os = jobs["test"]["strategy"]["matrix"]["os"]
-    assert "ci:macos" in matrix_os
-    assert "macos-26" in matrix_os
-    assert jobs["test"]["if"] == (
-        "github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos'"
+    assert ci["jobs"]["test"]["strategy"]["matrix"]["os"] == ["ubuntu-24.04", "windows-latest"]
+    for job_name, job in ci["jobs"].items():
+        condition = str(job.get("if", ""))
+        assert "labeled" not in condition, f"{job_name} should not guard on labeled events"
+        assert "ci:macos" not in condition, f"{job_name} should not guard on ci:macos"
+
+    macos = yaml.safe_load(CI_MACOS_WORKFLOW.read_text(encoding="utf-8"))
+    macos_on = macos.get("on", macos.get(True))
+    assert macos_on["push"]["branches"] == ["main"]
+    assert macos_on["pull_request"]["branches"] == ["main"]
+    assert macos_on["pull_request"]["types"] == ["opened", "synchronize", "reopened", "labeled"]
+    assert macos["concurrency"]["group"] == "ci-macos-${{ github.ref }}"
+    assert macos["concurrency"]["cancel-in-progress"] == "${{ github.event_name == 'push' }}"
+
+    job = macos["jobs"]["test-macos"]
+    assert job["name"] == "Test (macOS)"
+    assert job["runs-on"] == "macos-26"
+    assert job["strategy"]["matrix"]["python-version"] == ["3.9", "3.10", "3.11", "3.12"]
+    assert job["if"] == (
+        "github.event_name != 'pull_request' || "
+        "(github.event.action == 'labeled' && github.event.label.name == 'ci:macos') || "
+        "(github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'ci:macos'))"
     )
-    for job_name, job in jobs.items():
-        if job_name == "test":
-            continue
-        assert job["if"] == "github.event_name != 'pull_request' || github.event.action != 'labeled'"
 
 
 def test_pythonless_installer_is_fixed_to_official_assets_and_verifies_hashes() -> None:
