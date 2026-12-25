@@ -21,7 +21,7 @@ jobs:
         # Supported runtime matrix: Python 3.9+
         # Ubuntu 26.04 has no setup-python 3.9 distribution; retain the
         # supported Python matrix on the compatible Ubuntu 24.04 image.
-        os: [ubuntu-24.04, windows-latest, macos-latest]
+        os: ${{ fromJSON((github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:macos')) && '["ubuntu-24.04","windows-latest","macos-26"]' || '["ubuntu-24.04","windows-latest"]') }}
         python-version: ["3.9", "3.10", "3.11", "3.12"]
 
     steps:
