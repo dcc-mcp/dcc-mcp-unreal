@@ -396,6 +396,24 @@ def test_ci_supports_python_39_and_newer() -> None:
     assert versions == ["3.9", "3.10", "3.11", "3.12"]
 
 
+def test_ci_gates_macos_lane_behind_label_and_triggers_on_labeled() -> None:
+    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    on_block = workflow.get("on", workflow.get(True))
+    assert on_block["pull_request"]["types"] == ["opened", "synchronize", "reopened", "labeled"]
+
+    jobs = workflow["jobs"]
+    matrix_os = jobs["test"]["strategy"]["matrix"]["os"]
+    assert "ci:macos" in matrix_os
+    assert "macos-26" in matrix_os
+    assert jobs["test"]["if"] == (
+        "github.event_name != 'pull_request' || github.event.action != 'labeled' || github.event.label.name == 'ci:macos'"
+    )
+    for job_name, job in jobs.items():
+        if job_name == "test":
+            continue
+        assert job["if"] == "github.event_name != 'pull_request' || github.event.action != 'labeled'"
+
+
 def test_pythonless_installer_is_fixed_to_official_assets_and_verifies_hashes() -> None:
     installer = STANDALONE_INSTALLER.read_text(encoding="utf-8")
 
