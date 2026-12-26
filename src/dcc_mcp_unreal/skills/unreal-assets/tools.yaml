@@ -424,7 +424,8 @@ tools:
           type: array
           items: {type: string, minLength: 1}
           default: []
-    next-tools: [unreal_assets__verify_asset_handoff]
+    next-tools:
+      on-success: [unreal_assets__verify_asset_handoff]
 
   - name: verify_asset_handoff
     description: Verify a localized asset handoff against fresh dependencies and report remaining plugin references.
@@ -467,7 +468,8 @@ tools:
           type: boolean
           default: true
           description: Rewrite existing source referencers into the copied assets through Unreal consolidate_assets. Set false only for a copy-only dry handoff.
-    next-tools: [unreal_assets__verify_asset_handoff]
+    next-tools:
+      on-success: [unreal_assets__verify_asset_handoff]
 
   - name: delete_asset
     description: Delete one or more Content Browser assets.

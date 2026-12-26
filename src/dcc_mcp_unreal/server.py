@@ -223,6 +223,10 @@ class UnrealMainThreadDispatcher(HostUiDispatcherBase):
         if self.is_shutdown:
             self._unregister_tick_callback()
             return
+        # Import dialogs and progress updates can pump Slate synchronously.
+        # Leave queued work and scene publication to the outer tick.
+        if self._draining:
+            return
         # Cooperative budget: a running function cannot be pre-empted. Skills
         # must yield bounded steps; Core advances at most one chunk per drain.
         self.drain_queue(budget_ms=_DISPATCH_BUDGET_MS)

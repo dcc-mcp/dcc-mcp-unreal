@@ -19,7 +19,8 @@ tools:
     call_examples:
       - arguments: {keys: ["r.LumenScene.SurfaceCache.AtlasSize"]}
         note: Inspect the Lumen surface-cache atlas setting.
-    next-tools: [unreal_project_config__apply_project_config]
+    next-tools:
+      on-success: [unreal_project_config__apply_project_config]
 
   - name: apply_project_config
     description: Apply allowlisted renderer settings to the active project and create a .bak first.
@@ -41,7 +42,8 @@ tools:
     call_examples:
       - arguments: {settings: {"r.LumenScene.SurfaceCache.AtlasSize": 8192}}
         note: Increase the Lumen surface-cache atlas and mark restart required.
-    next-tools: [unreal_project_config__inspect_project_config, unreal_project_config__verify_project_config]
+    next-tools:
+      on-success: [unreal_project_config__inspect_project_config, unreal_project_config__verify_project_config]
     on-failure: [dcc_diagnostics__screenshot, dcc_diagnostics__audit_log]
 
   - name: verify_project_config
@@ -61,5 +63,6 @@ tools:
           type: array
           items: {type: string}
           description: Optional explicit allowlisted renderer keys. When omitted, verify only configured allowlisted variables.
-    next-tools: [unreal_official_mcp__official_mcp_bridge]
+    next-tools:
+      on-success: [unreal_official_mcp__official_mcp_bridge]
     on-failure: [dcc_diagnostics__screenshot, dcc_diagnostics__audit_log]
