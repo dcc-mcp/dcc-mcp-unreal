@@ -1016,3 +1016,25 @@ def test_blueprint_creation_skill_is_registered():
     assert "unreal.BlueprintFactory()" in script
     assert 'factory.set_editor_property("parent_class", parent_class)' in script
     assert "save_loaded_asset" in script
+
+
+def test_nested_slate_tick_does_not_reenter_active_import(monkeypatch):
+    from dcc_mcp_unreal.server import UnrealMainThreadDispatcher
+
+    dispatcher = UnrealMainThreadDispatcher()
+    published = []
+    dispatcher.attach_scene_publisher(lambda: published.append(True))
+    drains = []
+
+    def drain(budget_ms):
+        drains.append(budget_ms)
+        if len(drains) == 1:
+            dispatcher._on_tick(1.0)
+        return 0, 0
+
+    monkeypatch.setattr(UnrealMainThreadDispatcher.__base__, "drain_queue", lambda self, budget_ms: drain(budget_ms))
+    dispatcher._on_tick(0.0)
+    assert len(drains) == 1
+    assert published == [True]
+    dispatcher._on_tick(1.0)
+    assert len(drains) == 2

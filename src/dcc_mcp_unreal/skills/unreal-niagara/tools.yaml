@@ -75,7 +75,8 @@ tools:
                 type: integer
                 minimum: 0
                 maximum: 65535
-    next-tools: [unreal_niagara__get_niagara_system_info]
+    next-tools:
+      on-success: [unreal_niagara__get_niagara_system_info]
 
   - name: author_niagara_system
     description: >-
