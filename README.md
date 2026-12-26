@@ -300,7 +300,7 @@ installations and documentation use `dccmcp`.
 
 **dcc-mcp-unreal** — Unreal Engine plugin and adapter for DCC Buddy.
 
-It is one of **49 host adapters** in the DCC Buddy catalog. Every adapter speaks the
+It is one of **51 host adapters** in the DCC Buddy catalog. Every adapter speaks the
 same MCP protocol and builds on the same core runtime contract; each one exposes the
 tools its own host needs on top of that.
 
