@@ -467,7 +467,12 @@ def test_affected_tool_input_schemas_remain_backward_compatible() -> None:
     by_name = {tool["name"]: tool for tool in assets + cinematics + automation}
 
     assert by_name["import_static_groom"]["input_schema"]["required"] == ["source_path"]
+    schema = by_name["import_asset"]["input_schema"]
+    assert "find_cache_materials" not in schema.get("required", [])
+    assert schema["properties"]["find_cache_materials"]["type"] == "boolean"
+    assert schema["properties"]["find_cache_materials"]["default"] is False
     assert set(by_name["import_asset"]["input_schema"]["properties"]) == {
+        "find_cache_materials",
         "source_path",
         "destination_path",
         "asset_name",

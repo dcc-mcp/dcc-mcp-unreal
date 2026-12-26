@@ -23,6 +23,38 @@ def _load_script(name: str, path: Path):
     return module
 
 
+def test_cache_material_lookup_is_opt_in():
+    helper = _load_script("cache_material_options", ASSET_SCRIPTS / "_asset_import.py")
+
+    class Properties(dict):
+        get_editor_property = dict.__getitem__
+        set_editor_property = dict.__setitem__
+
+    unreal = types.SimpleNamespace(
+        AbcImportSettings=lambda: Properties(material_settings=Properties()),
+        AlembicImportType=types.SimpleNamespace(GEOMETRY_CACHE="cache"),
+    )
+    configure = helper.configure_alembic_geometry_cache_options
+    assert configure(unreal)["material_settings"] == {}
+    assert configure(unreal, find_cache_materials=True)["material_settings"] == {"find_materials": True}
+
+
+def test_cache_material_slots_preserve_empty_and_repeated_entries():
+    from dcc_mcp_unreal.asset_details import asset_details
+
+    material = types.SimpleNamespace(get_path_name=lambda: "/Game/Blue.Blue")
+    cache = types.SimpleNamespace(get_editor_property={"materials": [material, None, material]}.__getitem__)
+    slots = asset_details(types.SimpleNamespace(), cache, "GeometryCache")["material_slots"]
+    assert slots["status"] == "observed"
+    assert slots["value"] == [
+        {"index": 0, "material": "/Game/Blue.Blue"},
+        {"index": 1, "material": None},
+        {"index": 2, "material": "/Game/Blue.Blue"},
+    ]
+    missing = asset_details(types.SimpleNamespace(), object(), "GeometryCache")["material_slots"]
+    assert missing["status"] == "unavailable"
+
+
 def test_alembic_import_explicitly_selects_geometry_cache(tmp_path: Path) -> None:
     helper = _load_script("_asset_import", ASSET_SCRIPTS / "_asset_import.py")
 
