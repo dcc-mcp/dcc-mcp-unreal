@@ -31,11 +31,19 @@ def test_cache_material_lookup_is_opt_in():
         set_editor_property = dict.__setitem__
 
     unreal = types.SimpleNamespace(
-        AbcImportSettings=lambda: Properties(material_settings=Properties()),
+        AbcImportSettings=lambda: Properties(
+            material_settings=Properties(),
+            normal_generation_settings=Properties(),
+        ),
         AlembicImportType=types.SimpleNamespace(GEOMETRY_CACHE="cache"),
     )
     configure = helper.configure_alembic_geometry_cache_options
     assert configure(unreal)["material_settings"] == {}
+    assert configure(unreal)["normal_generation_settings"] == {}
+    recomputed = configure(unreal, recompute_cache_normals=True)
+    assert recomputed["normal_generation_settings"] == {"recompute_normals": True}
+    sharp = configure(unreal, recompute_cache_normals=True, cache_hard_edge_threshold=0.97)
+    assert sharp["normal_generation_settings"] == {"recompute_normals": True, "hard_edge_angle_threshold": 0.97}
     assert configure(unreal, find_cache_materials=True)["material_settings"] == {"find_materials": True}
 
 

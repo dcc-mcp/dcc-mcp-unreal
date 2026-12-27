@@ -3,10 +3,22 @@
 from __future__ import annotations
 
 
-def configure_alembic_geometry_cache_options(unreal_module, *, find_cache_materials=False):
+def configure_alembic_geometry_cache_options(
+    unreal_module,
+    *,
+    find_cache_materials=False,
+    recompute_cache_normals=False,
+    cache_hard_edge_threshold=None,
+):
     """Create explicit Alembic Geometry Cache options."""
     options = unreal_module.AbcImportSettings()
     options.set_editor_property("import_type", unreal_module.AlembicImportType.GEOMETRY_CACHE)
+    if recompute_cache_normals:
+        normals = options.get_editor_property("normal_generation_settings")
+        normals.set_editor_property("recompute_normals", True)
+        if cache_hard_edge_threshold is not None:
+            normals.set_editor_property("hard_edge_angle_threshold", float(cache_hard_edge_threshold))
+        options.set_editor_property("normal_generation_settings", normals)
     if find_cache_materials:
         settings = options.get_editor_property("material_settings")
         settings.set_editor_property("find_materials", True)
