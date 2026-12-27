@@ -36,6 +36,7 @@ def _build_material_graph(
     specular: float,
     unlit: bool,
     two_sided: bool,
+    base_color_tint=None,
 ) -> None:
     unreal.MaterialEditingLibrary.delete_all_material_expressions(material)
     material.set_editor_property("two_sided", two_sided)
@@ -83,6 +84,16 @@ def _build_material_graph(
             "A",
         )
         base_color_output = ""
+    if base_color_tint is not None:
+        library = unreal.MaterialEditingLibrary
+        tint = library.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, -350, -220)
+        tint.set_editor_property("constant", unreal.LinearColor(*base_color_tint, 1.0))
+        product = library.create_material_expression(material, unreal.MaterialExpressionMultiply, -90, -90)
+        if not library.connect_material_expressions(base_color_expression, base_color_output, product, "A"):
+            raise RuntimeError("Could not connect base color")
+        if not library.connect_material_expressions(tint, "", product, "B"):
+            raise RuntimeError("Could not connect tint")
+        base_color_expression, base_color_output = product, ""
     unreal.MaterialEditingLibrary.connect_material_property(
         base_color_expression,
         base_color_output,
@@ -159,6 +170,8 @@ def create_texture_material(
     unlit: bool = False,
     two_sided: bool = False,
     replace_existing: bool = False,
+    geometry_cache_usage: bool = False,
+    base_color_tint: list | None = None,
     **kwargs,
 ) -> dict:
     """Create a tiled opaque PBR material from imported textures."""
@@ -195,6 +208,14 @@ def create_texture_material(
             possible_solutions=["Import the source image with unreal_assets__import_asset first"],
         )
 
+    if base_color_tint is not None and (
+        not isinstance(base_color_tint, list)
+        or len(base_color_tint) != 3
+        or not all(type(v) in (int, float) and 0 <= v <= 1 for v in base_color_tint)
+    ):
+        return skill_error("Invalid tint", "Expected three linear RGB components in [0, 1]")
+    if geometry_cache_usage and not destination_path.startswith("/Game/"):
+        return skill_error("Invalid destination", "Use a project material under /Game/")
     optional_texture_paths = {
         "normal_texture": normal_texture_path,
         "roughness_texture": roughness_texture_path,
@@ -239,11 +260,16 @@ def create_texture_material(
                 "AssetTools.create_asset returned None",
             )
 
+    if geometry_cache_usage:
+        material.set_editor_property("used_with_geometry_cache", True)
+        if not material.get_editor_property("used_with_geometry_cache"):
+            return skill_error("Geometry Cache usage was not enabled", object_path)
     _build_material_graph(
         unreal,
         material,
         texture,
         **optional_textures,
+        base_color_tint=base_color_tint,
         uv_scale=float(uv_scale),
         base_color_scale=float(base_color_scale),
         roughness=float(roughness),
@@ -261,6 +287,8 @@ def create_texture_material(
         f"Created material '{material_name}' from '{texture_path}'",
         prompt=f"Use get_asset_info to inspect '{object_path}'.",
         object_path=object_path,
+        geometry_cache_usage=geometry_cache_usage,
+        base_color_tint=base_color_tint,
         texture_path=texture_path,
         normal_texture_path=normal_texture_path,
         roughness_texture_path=roughness_texture_path,

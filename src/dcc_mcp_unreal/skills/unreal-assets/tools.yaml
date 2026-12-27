@@ -168,6 +168,16 @@ tools:
           type: boolean
           description: Render both faces for interior-facing display surfaces such as backdrop spheres.
           default: false
+        geometry_cache_usage:
+          type: boolean
+          description: Enable Geometry Cache usage on the project material before compilation and save.
+          default: false
+        base_color_tint:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items: {type: number, minimum: 0, maximum: 1}
+          description: Optional linear RGB multiplier for the base color texture.
         replace_existing:
           type: boolean
           description: Rebuild an existing material at the same path.
