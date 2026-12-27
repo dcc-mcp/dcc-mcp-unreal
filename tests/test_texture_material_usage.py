@@ -52,8 +52,7 @@ def test_cache_usage_opt_in_and_real_graph_build(enabled):
         assert library.connect_material_expressions.call_count == 3
     else:
         assert not any(
-            call.args == ("used_with_geometry_cache", True)
-            for call in material.set_editor_property.call_args_list
+            call.args == ("used_with_geometry_cache", True) for call in material.set_editor_property.call_args_list
         )
         ue.LinearColor.assert_not_called()
     ue.EditorAssetLibrary.save_loaded_asset.assert_called_once()
