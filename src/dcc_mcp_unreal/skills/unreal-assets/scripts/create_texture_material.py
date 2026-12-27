@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Optional
+
 from dcc_mcp_core.skill import skill_entry, skill_error, skill_success
 
 
@@ -171,7 +173,7 @@ def create_texture_material(
     two_sided: bool = False,
     replace_existing: bool = False,
     geometry_cache_usage: bool = False,
-    base_color_tint: list | None = None,
+    base_color_tint: Optional[list] = None,
     **kwargs,
 ) -> dict:
     """Create a tiled opaque PBR material from imported textures."""
@@ -208,13 +210,14 @@ def create_texture_material(
             possible_solutions=["Import the source image with unreal_assets__import_asset first"],
         )
 
+    destination_path = destination_path.rstrip("/") or "/Game/GeneratedMaterials"
     if base_color_tint is not None and (
         not isinstance(base_color_tint, list)
         or len(base_color_tint) != 3
         or not all(type(v) in (int, float) and 0 <= v <= 1 for v in base_color_tint)
     ):
         return skill_error("Invalid tint", "Expected three linear RGB components in [0, 1]")
-    if geometry_cache_usage and not destination_path.startswith("/Game/"):
+    if geometry_cache_usage and not (destination_path == "/Game" or destination_path.startswith("/Game/")):
         return skill_error("Invalid destination", "Use a project material under /Game/")
     optional_texture_paths = {
         "normal_texture": normal_texture_path,
@@ -232,7 +235,6 @@ def create_texture_material(
                 possible_solutions=["Import the source image with unreal_assets__import_asset first"],
             )
 
-    destination_path = destination_path.rstrip("/") or "/Game/GeneratedMaterials"
     object_path = _material_object_path(destination_path, material_name)
     material = unreal.EditorAssetLibrary.load_asset(object_path)
     if material is not None:
