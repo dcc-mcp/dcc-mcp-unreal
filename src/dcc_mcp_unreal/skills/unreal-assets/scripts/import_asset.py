@@ -26,6 +26,7 @@ def import_asset(
     find_cache_materials: bool = False,
     source_color_space: str = "",
     non_color_texture: bool = False,
+    cache_position_precision: float | None = None,
     **kwargs,
 ) -> dict:
     """Import a file from disk into the Content Browser.
@@ -98,6 +99,13 @@ def import_asset(
         asset_name = os.path.splitext(os.path.basename(source_path))[0]
 
     extension = os.path.splitext(source_path)[1].lower()
+    if cache_position_precision is not None and (
+        not import_as_geometry_cache
+        or isinstance(cache_position_precision, bool)
+        or not isinstance(cache_position_precision, (int, float))
+        or not 0.000001 <= cache_position_precision <= 1000
+    ):
+        return skill_error("Invalid cache precision", "Use a Geometry Cache and precision between 0.000001 and 1000")
     if find_cache_materials and not import_as_geometry_cache:
         return skill_error("Invalid material lookup", "find_cache_materials requires import_as_geometry_cache")
     if import_as_geometry_cache and extension != ".abc":
@@ -138,7 +146,10 @@ def import_asset(
     elif extension == ".abc" and import_as_geometry_cache:
         task.set_editor_property("factory", unreal.AlembicImportFactory())
         task.set_editor_property(
-            "options", configure_alembic_geometry_cache_options(unreal, find_cache_materials=find_cache_materials)
+            "options",
+            configure_alembic_geometry_cache_options(
+                unreal, find_cache_materials=find_cache_materials, cache_position_precision=cache_position_precision
+            ),
         )
 
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()

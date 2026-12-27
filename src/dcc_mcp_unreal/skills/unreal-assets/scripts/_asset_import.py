@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 
-def configure_alembic_geometry_cache_options(unreal_module, *, find_cache_materials=False):
+def configure_alembic_geometry_cache_options(
+    unreal_module, *, find_cache_materials=False, cache_position_precision=None
+):
     """Create explicit Alembic Geometry Cache options."""
     options = unreal_module.AbcImportSettings()
     options.set_editor_property("import_type", unreal_module.AlembicImportType.GEOMETRY_CACHE)
+    if cache_position_precision is not None:
+        cache = options.get_editor_property("geometry_cache_settings")
+        cache.set_editor_property("compressed_position_precision", float(cache_position_precision))
+        options.set_editor_property("geometry_cache_settings", cache)
     if find_cache_materials:
         settings = options.get_editor_property("material_settings")
         settings.set_editor_property("find_materials", True)
