@@ -9,6 +9,10 @@ tools:
     read_only: true
     destructive: false
     idempotent: true
+    annotations:
+      read_only_hint: true
+      destructive_hint: false
+      idempotent_hint: true
     input_schema:
       type: object
       properties:
@@ -91,6 +95,10 @@ tools:
     read_only: true
     destructive: false
     idempotent: true
+    annotations:
+      read_only_hint: true
+      destructive_hint: false
+      idempotent_hint: true
     input_schema:
       type: object
       required: [actor_name]
@@ -143,6 +151,10 @@ tools:
     read_only: false
     destructive: false
     idempotent: true
+    annotations:
+      read_only_hint: false
+      destructive_hint: false
+      idempotent_hint: true
     input_schema:
       type: object
       required: [actor_name]
