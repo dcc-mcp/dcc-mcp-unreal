@@ -60,6 +60,11 @@ def import_asset(
             working color space while retaining Unreal's normal sRGB decode.
         non_color_texture: Disable sRGB decoding and source-gamut conversion
             for data textures such as Normal, Roughness, Metallic, and AO.
+        recompute_cache_normals: For Alembic Geometry Cache imports, request
+            native normal recomputation.
+        cache_hard_edge_threshold: Optional cosine threshold in ``[0, 1]`` for
+            recomputed Geometry Cache normals. Requires
+            ``recompute_cache_normals=True``; higher values produce sharper edges.
 
     Returns:
         dict: ActionResultModel with the imported asset's object path.
