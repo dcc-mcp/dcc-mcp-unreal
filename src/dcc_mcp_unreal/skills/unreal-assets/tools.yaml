@@ -82,6 +82,10 @@ tools:
           type: boolean
           description: For Alembic files, import an animated Geometry Cache instead of a Static Mesh.
           default: false
+        find_cache_materials:
+          type: boolean
+          description: Search for existing materials by Alembic face set name when importing a Geometry Cache.
+          default: false
         source_color_space:
           type: string
           enum: ["", srgb]

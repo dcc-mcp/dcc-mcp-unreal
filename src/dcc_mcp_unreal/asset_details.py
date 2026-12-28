@@ -128,6 +128,14 @@ def asset_details(unreal, asset, asset_class):
     }
     if asset_class.startswith("Material"):
         result["material"] = _material(unreal, asset)
+    if asset_class == "GeometryCache":
+        result["material_slots"] = observe(
+            "GeometryCache.materials",
+            lambda: [
+                {"index": index, "material": _path(material)}
+                for index, material in enumerate(asset.get_editor_property("materials"))
+            ],
+        )
     if asset_class != "StaticMesh":
         return result
     count = observe("StaticMesh.get_num_lods", lambda: _count(asset.get_num_lods()))

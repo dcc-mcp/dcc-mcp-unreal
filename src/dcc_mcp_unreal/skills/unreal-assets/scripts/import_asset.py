@@ -23,6 +23,7 @@ def import_asset(
     import_as_skeletal: bool = False,
     import_animations: bool = True,
     import_as_geometry_cache: bool = False,
+    find_cache_materials: bool = False,
     source_color_space: str = "",
     non_color_texture: bool = False,
     **kwargs,
@@ -45,6 +46,7 @@ def import_asset(
             same name.
         combine_meshes: For FBX files, combine scene nodes into one static mesh.
         import_materials: For FBX files, import referenced materials.
+        find_cache_materials: Look up existing materials by Alembic face set name.
         import_textures: For FBX files, import referenced textures.
         import_as_skeletal: For FBX files, import a skeletal mesh instead of a
             static mesh.
@@ -96,6 +98,8 @@ def import_asset(
         asset_name = os.path.splitext(os.path.basename(source_path))[0]
 
     extension = os.path.splitext(source_path)[1].lower()
+    if find_cache_materials and not import_as_geometry_cache:
+        return skill_error("Invalid material lookup", "find_cache_materials requires import_as_geometry_cache")
     if import_as_geometry_cache and extension != ".abc":
         return skill_error(
             "Invalid Geometry Cache source",
@@ -133,7 +137,9 @@ def import_asset(
         )
     elif extension == ".abc" and import_as_geometry_cache:
         task.set_editor_property("factory", unreal.AlembicImportFactory())
-        task.set_editor_property("options", configure_alembic_geometry_cache_options(unreal))
+        task.set_editor_property(
+            "options", configure_alembic_geometry_cache_options(unreal, find_cache_materials=find_cache_materials)
+        )
 
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
     asset_tools.import_asset_tasks([task])
