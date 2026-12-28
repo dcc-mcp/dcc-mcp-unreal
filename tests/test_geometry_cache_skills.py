@@ -31,11 +31,14 @@ def test_cache_material_lookup_is_opt_in():
         set_editor_property = dict.__setitem__
 
     unreal = types.SimpleNamespace(
-        AbcImportSettings=lambda: Properties(material_settings=Properties()),
+        AbcImportSettings=lambda: Properties(material_settings=Properties(), geometry_cache_settings=Properties()),
         AlembicImportType=types.SimpleNamespace(GEOMETRY_CACHE="cache"),
     )
     configure = helper.configure_alembic_geometry_cache_options
     assert configure(unreal)["material_settings"] == {}
+    assert configure(unreal)["geometry_cache_settings"] == {}
+    fine = configure(unreal, cache_position_precision=0.0001)
+    assert fine["geometry_cache_settings"] == {"compressed_position_precision": 0.0001}
     assert configure(unreal, find_cache_materials=True)["material_settings"] == {"find_materials": True}
 
 
@@ -97,6 +100,15 @@ def test_alembic_import_explicitly_selects_geometry_cache(tmp_path: Path) -> Non
     source.write_bytes(b"abc")
     with patch.dict(sys.modules, {"_asset_import": helper, "unreal": unreal}):
         module = _load_script("import_geometry_cache", ASSET_SCRIPTS / "import_asset.py")
+        for precision, enabled in [(0, True), (1001, True), (True, True), (float("nan"), True), (0.01, False)]:
+            rejected = module.import_asset(
+                source_path=str(source),
+                destination_path="/Game/Horses",
+                import_as_geometry_cache=enabled,
+                cache_position_precision=precision,
+            )
+            assert not rejected["success"]
+            assert "task" not in task_holder
         result = module.import_asset(
             source_path=str(source),
             destination_path="/Game/Horses",

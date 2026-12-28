@@ -86,6 +86,11 @@ tools:
           type: boolean
           description: Search for existing materials by Alembic face set name when importing a Geometry Cache.
           default: false
+        cache_position_precision:
+          type: number
+          minimum: 0.000001
+          maximum: 1000
+          description: Optional Geometry Cache position compression step in imported coordinates. Smaller values retain finer detail at increased size.
         source_color_space:
           type: string
           enum: ["", srgb]
