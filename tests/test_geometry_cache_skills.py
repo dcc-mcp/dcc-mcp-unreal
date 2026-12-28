@@ -31,11 +31,19 @@ def test_cache_material_lookup_is_opt_in():
         set_editor_property = dict.__setitem__
 
     unreal = types.SimpleNamespace(
-        AbcImportSettings=lambda: Properties(material_settings=Properties()),
+        AbcImportSettings=lambda: Properties(
+            material_settings=Properties(),
+            normal_generation_settings=Properties(),
+        ),
         AlembicImportType=types.SimpleNamespace(GEOMETRY_CACHE="cache"),
     )
     configure = helper.configure_alembic_geometry_cache_options
     assert configure(unreal)["material_settings"] == {}
+    assert configure(unreal)["normal_generation_settings"] == {}
+    recomputed = configure(unreal, recompute_cache_normals=True)
+    assert recomputed["normal_generation_settings"] == {"recompute_normals": True}
+    sharp = configure(unreal, recompute_cache_normals=True, cache_hard_edge_threshold=0.97)
+    assert sharp["normal_generation_settings"] == {"recompute_normals": True, "hard_edge_angle_threshold": 0.97}
     assert configure(unreal, find_cache_materials=True)["material_settings"] == {"find_materials": True}
 
 
@@ -72,7 +80,9 @@ def test_alembic_import_explicitly_selects_geometry_cache(tmp_path: Path) -> Non
         pass
 
     class AbcImportSettings(EditorProperties):
-        pass
+        def __init__(self) -> None:
+            super().__init__()
+            self.values["normal_generation_settings"] = EditorProperties()
 
     class AlembicImportFactory:
         pass
@@ -97,17 +107,43 @@ def test_alembic_import_explicitly_selects_geometry_cache(tmp_path: Path) -> Non
     source.write_bytes(b"abc")
     with patch.dict(sys.modules, {"_asset_import": helper, "unreal": unreal}):
         module = _load_script("import_geometry_cache", ASSET_SCRIPTS / "import_asset.py")
+        for normal_kwargs in [
+            {"import_as_geometry_cache": True, "cache_hard_edge_threshold": 0.5},
+            {"import_as_geometry_cache": True, "recompute_cache_normals": True, "cache_hard_edge_threshold": -0.01},
+            {"import_as_geometry_cache": True, "recompute_cache_normals": True, "cache_hard_edge_threshold": 1.01},
+            {"import_as_geometry_cache": True, "recompute_cache_normals": True, "cache_hard_edge_threshold": True},
+            {
+                "import_as_geometry_cache": True,
+                "recompute_cache_normals": True,
+                "cache_hard_edge_threshold": float("nan"),
+            },
+            {"import_as_geometry_cache": True, "recompute_cache_normals": True, "cache_hard_edge_threshold": "0.5"},
+            {"import_as_geometry_cache": False, "recompute_cache_normals": True},
+        ]:
+            rejected = module.import_asset(
+                source_path=str(source),
+                destination_path="/Game/Horses",
+                **normal_kwargs,
+            )
+            assert not rejected["success"]
+            assert "task" not in task_holder
         result = module.import_asset(
             source_path=str(source),
             destination_path="/Game/Horses",
             asset_name="GC_Horse",
             import_as_geometry_cache=True,
+            recompute_cache_normals=True,
+            cache_hard_edge_threshold=0.97,
         )
 
     task = task_holder["task"]
     assert result["success"] is True
     assert isinstance(task.values["factory"], AlembicImportFactory)
     assert task.values["options"].values["import_type"] == "geometry_cache"
+    assert task.values["options"].values["normal_generation_settings"].values == {
+        "recompute_normals": True,
+        "hard_edge_angle_threshold": 0.97,
+    }
 
 
 def test_geometry_cache_import_rejects_non_alembic_source(tmp_path: Path) -> None:

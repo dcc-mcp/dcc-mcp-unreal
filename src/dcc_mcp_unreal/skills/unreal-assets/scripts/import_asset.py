@@ -26,6 +26,8 @@ def import_asset(
     find_cache_materials: bool = False,
     source_color_space: str = "",
     non_color_texture: bool = False,
+    recompute_cache_normals: bool = False,
+    cache_hard_edge_threshold: float | None = None,
     **kwargs,
 ) -> dict:
     """Import a file from disk into the Content Browser.
@@ -58,6 +60,11 @@ def import_asset(
             working color space while retaining Unreal's normal sRGB decode.
         non_color_texture: Disable sRGB decoding and source-gamut conversion
             for data textures such as Normal, Roughness, Metallic, and AO.
+        recompute_cache_normals: For Alembic Geometry Cache imports, request
+            native normal recomputation.
+        cache_hard_edge_threshold: Optional cosine threshold in ``[0, 1]`` for
+            recomputed Geometry Cache normals. Requires
+            ``recompute_cache_normals=True``; higher values produce sharper edges.
 
     Returns:
         dict: ActionResultModel with the imported asset's object path.
@@ -98,6 +105,17 @@ def import_asset(
         asset_name = os.path.splitext(os.path.basename(source_path))[0]
 
     extension = os.path.splitext(source_path)[1].lower()
+    if cache_hard_edge_threshold is not None and (
+        not recompute_cache_normals
+        or isinstance(cache_hard_edge_threshold, bool)
+        or not isinstance(cache_hard_edge_threshold, (int, float))
+        or not 0 <= cache_hard_edge_threshold <= 1
+    ):
+        return skill_error(
+            "Invalid hard edge threshold", "Requires recompute_cache_normals and a threshold between zero and one"
+        )
+    if recompute_cache_normals and not import_as_geometry_cache:
+        return skill_error("Invalid normal generation", "recompute_cache_normals requires import_as_geometry_cache")
     if find_cache_materials and not import_as_geometry_cache:
         return skill_error("Invalid material lookup", "find_cache_materials requires import_as_geometry_cache")
     if import_as_geometry_cache and extension != ".abc":
@@ -138,7 +156,13 @@ def import_asset(
     elif extension == ".abc" and import_as_geometry_cache:
         task.set_editor_property("factory", unreal.AlembicImportFactory())
         task.set_editor_property(
-            "options", configure_alembic_geometry_cache_options(unreal, find_cache_materials=find_cache_materials)
+            "options",
+            configure_alembic_geometry_cache_options(
+                unreal,
+                find_cache_materials=find_cache_materials,
+                recompute_cache_normals=recompute_cache_normals,
+                cache_hard_edge_threshold=cache_hard_edge_threshold,
+            ),
         )
 
     asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
