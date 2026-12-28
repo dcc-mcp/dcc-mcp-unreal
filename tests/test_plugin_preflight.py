@@ -473,6 +473,8 @@ def test_affected_tool_input_schemas_remain_backward_compatible() -> None:
     assert schema["properties"]["find_cache_materials"]["default"] is False
     assert set(by_name["import_asset"]["input_schema"]["properties"]) == {
         "find_cache_materials",
+        "recompute_cache_normals",
+        "cache_hard_edge_threshold",
         "source_path",
         "destination_path",
         "asset_name",
