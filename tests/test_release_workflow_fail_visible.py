@@ -131,3 +131,16 @@ def test_recovery_build_jobs_bypass_skipped_release_please() -> None:
     for name in ("build", "build-unreal-plugin", "standalone"):
         assert jobs[name]["needs"] == ["prepare-release"]
         assert jobs[name]["if"] == expected
+
+
+def test_build_job_uses_editable_install_for_module_ownership_tests() -> None:
+    steps = _workflow()["jobs"]["build"]["steps"]
+    run_tests = next(step for step in steps if step.get("name") == "Run tests")
+    assert 'pip install -e ".[dev]"' in run_tests["run"]
+
+
+def test_standalone_build_step_uses_bash_shell_for_server_name_expansion() -> None:
+    steps = _workflow()["jobs"]["standalone"]["steps"]
+    build_step = next(step for step in steps if step.get("name") == "Build standalone sidecar")
+    assert build_step.get("shell") == "bash"
+    assert '"core-bin/$SERVER_NAME"' in build_step["run"]
