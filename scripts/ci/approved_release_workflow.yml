@@ -127,7 +127,7 @@ jobs:
         run: pip install hatchling build
       - name: Run tests
         run: |
-          pip install ".[dev]"
+          pip install -e ".[dev]"
           pytest tests/ -v --tb=short
       - name: Build wheel and sdist
         run: python -m build
@@ -221,6 +221,7 @@ jobs:
       - name: Build standalone sidecar
         env:
           SERVER_NAME: ${{ matrix.server_name }}
+        shell: bash
         run: python tools/build_binary.py --server "core-bin/$SERVER_NAME"
       - name: Embed portable release identity
         env:
