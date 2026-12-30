@@ -99,3 +99,23 @@ def test_release_workflow_has_no_tag_or_release_event_trigger() -> None:
 
     assert 'tags: ["v*"]' not in trigger_section
     assert "  release:" not in trigger_section
+
+
+def test_prepare_release_outputs_bind_to_step_outputs_not_job_env() -> None:
+    jobs = _workflow()["jobs"]
+    prepare = jobs["prepare-release"]
+    outputs = prepare["outputs"]
+    expected_keys = ("mode", "publish_pypi", "should_release", "source_sha", "tag_name", "version")
+
+    for key in expected_keys:
+        expr = str(outputs[key])
+        assert "env." not in expr, f"prepare-release.outputs.{key} must not reference job env: {expr}"
+        assert expr == f"${{{{ steps.resolve.outputs.{key} }}}}"
+
+    resolve = next(step for step in prepare["steps"] if step.get("id") == "resolve")
+    assert "$GITHUB_OUTPUT" in resolve["run"]
+    for key in expected_keys:
+        assert key in resolve["run"]
+
+    export = next(step for step in prepare["steps"] if step.get("name") == "Export release guard")
+    assert export["if"] == "steps.resolve.outputs.should_release == 'true'"
