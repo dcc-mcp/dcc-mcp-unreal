@@ -95,7 +95,7 @@ jobs:
 
   build:
     needs: [prepare-release]
-    if: needs.prepare-release.outputs.should_release == 'true'
+    if: always() && needs.prepare-release.result == 'success' && needs.prepare-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -140,7 +140,7 @@ jobs:
 
   build-unreal-plugin:
     needs: [prepare-release]
-    if: needs.prepare-release.outputs.should_release == 'true'
+    if: always() && needs.prepare-release.result == 'success' && needs.prepare-release.outputs.should_release == 'true'
     uses: ./.github/workflows/build-uplugin.yml
     with:
       core_version: ${{ github.event.inputs.core_version || 'latest' }}
@@ -151,7 +151,7 @@ jobs:
 
   standalone:
     needs: [prepare-release]
-    if: needs.prepare-release.outputs.should_release == 'true'
+    if: always() && needs.prepare-release.result == 'success' && needs.prepare-release.outputs.should_release == 'true'
     strategy:
       fail-fast: false
       matrix:

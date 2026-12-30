@@ -119,3 +119,15 @@ def test_prepare_release_outputs_bind_to_step_outputs_not_job_env() -> None:
 
     export = next(step for step in prepare["steps"] if step.get("name") == "Export release guard")
     assert export["if"] == "steps.resolve.outputs.should_release == 'true'"
+
+
+def test_recovery_build_jobs_bypass_skipped_release_please() -> None:
+    jobs = _workflow()["jobs"]
+    expected = (
+        "always() && needs.prepare-release.result == 'success' && "
+        "needs.prepare-release.outputs.should_release == 'true'"
+    )
+
+    for name in ("build", "build-unreal-plugin", "standalone"):
+        assert jobs[name]["needs"] == ["prepare-release"]
+        assert jobs[name]["if"] == expected
