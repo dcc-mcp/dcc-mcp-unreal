@@ -145,15 +145,17 @@ private:
 			Client = Listener->Accept(TEXT("DccMcpSidecar"));
 			if (Client)
 			{
-				// The listener is non-blocking so the editor tick never waits for a
-				// connection. Accepted sockets inherit that mode on Windows. Switch
-				// the single sidecar stream back to blocking I/O before sending a
-				// small response, otherwise SendJson can silently lose the first
-				// frame with WSAEWOULDBLOCK and the sidecar reports a transport
-				// timeout even though registration succeeded.
-				Client->SetNonBlocking(false);
+				// Keep the accepted sidecar socket non-blocking so a stalled peer
+				// cannot freeze the editor tick. Unsent bytes remain in SendBuffer
+				// and are flushed across subsequent ticks without losing frames.
+				Client->SetNonBlocking(true);
+				ReceiveBuffer.Reset();
+				SendBuffer.Reset();
 			}
 		}
+		if (!Client) return true;
+
+		FlushSendBuffer();
 		if (!Client) return true;
 
 		uint32 Pending = 0;
@@ -521,26 +523,46 @@ private:
 
 	void SendJson(const TSharedRef<FJsonObject>& Object)
 	{
+		if (!Client) return;
 		FString Text;
 		FJsonSerializer::Serialize(Object, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR> >::Create(&Text));
 		Text.AppendChar('\n');
 		FTCHARToUTF8 Utf8(*Text);
-		int32 Offset = 0;
-		while (Client && Offset < Utf8.Length())
+		SendBuffer.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+		FlushSendBuffer();
+	}
+
+	void FlushSendBuffer()
+	{
+		while (Client && SendBuffer.Num() > 0)
 		{
 			int32 Sent = 0;
-			if (!Client->Send(reinterpret_cast<const uint8*>(Utf8.Get()) + Offset, Utf8.Length() - Offset, Sent) || Sent <= 0)
+			const bool bOk = Client->Send(SendBuffer.GetData(), SendBuffer.Num(), Sent);
+			if (Sent > 0)
 			{
-				UE_LOG(LogDccMcpUnreal, Warning, TEXT("Native bridge failed to send a response frame"));
-				break;
+				SendBuffer.RemoveAt(0, Sent);
+				continue;
 			}
-			Offset += Sent;
+			const ESocketErrors Err = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->GetLastErrorCode();
+			if (bOk || Err == SE_EWOULDBLOCK || Err == SE_TRY_AGAIN)
+			{
+				// Non-blocking send buffer is full; resume unsent bytes on a later tick.
+				return;
+			}
+			UE_LOG(LogDccMcpUnreal, Warning, TEXT("Native bridge failed to send a response frame"));
+			CloseSocket(Client);
+			return;
 		}
 	}
 
 	void CloseSocket(FSocket*& Socket)
 	{
 		if (!Socket) return;
+		if (Socket == Client)
+		{
+			ReceiveBuffer.Reset();
+			SendBuffer.Reset();
+		}
 		Socket->Close();
 		ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->DestroySocket(Socket);
 		Socket = nullptr;
@@ -549,6 +571,7 @@ private:
 	FSocket* Listener = nullptr;
 	FSocket* Client = nullptr;
 	TArray<uint8> ReceiveBuffer;
+	TArray<uint8> SendBuffer;
 #if DCC_MCP_WITH_UE418_IDENTITY
 	DccMcp418::FSidecar Sidecar;
 #else

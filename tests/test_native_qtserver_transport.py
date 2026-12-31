@@ -13,18 +13,24 @@ def _native_bridge_source() -> str:
     ).read_text(encoding="utf-8")
 
 
-def test_native_bridge_restores_blocking_mode_for_accepted_sidecar() -> None:
+def test_native_bridge_keeps_accepted_sidecar_non_blocking_with_buffered_send() -> None:
     source = _native_bridge_source()
 
     assert 'Client = Listener->Accept(TEXT("DccMcpSidecar"));' in source
-    assert "Client->SetNonBlocking(false);" in source
+    assert "Client->SetNonBlocking(true);" in source
+    assert "Client->SetNonBlocking(false);" not in source
+    assert "TArray<uint8> SendBuffer;" in source
+    assert "FlushSendBuffer();" in source
+    assert "Err == SE_EWOULDBLOCK || Err == SE_TRY_AGAIN" in source
+    assert "SendBuffer.RemoveAt(0, Sent);" in source
 
 
 def test_native_bridge_accepts_both_server_binary_environment_names() -> None:
     source = _native_bridge_source()
 
     executable = source.index('GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_EXECUTABLE"))')
-    fallback = source.index('GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_BIN"))')
+    fallback_stmt = 'if (Executable.IsEmpty()) Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_BIN"));'
+    fallback = source.index(fallback_stmt)
     assert executable < fallback
 
 
