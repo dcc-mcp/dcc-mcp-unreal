@@ -28,6 +28,13 @@ def test_native_bridge_accepts_both_server_binary_environment_names() -> None:
     assert executable < fallback
 
 
+def test_native_bridge_passes_loopback_discovery_url_to_sidecar() -> None:
+    source = _native_bridge_source()
+
+    assert 'GetEnvironmentVariable(TEXT("DCC_MCP_SIDECAR_DISCOVERY_MCP_URL"))' in source
+    assert 'Args += FString::Printf(TEXT(" --discovery-mcp-url %s"), *DiscoveryUrl);' in source
+
+
 def test_native_bridge_reports_dropped_response_frames() -> None:
     source = _native_bridge_source()
 

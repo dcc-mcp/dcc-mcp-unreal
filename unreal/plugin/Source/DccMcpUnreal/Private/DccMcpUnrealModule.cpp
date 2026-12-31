@@ -119,9 +119,15 @@ private:
 		if (Executable.IsEmpty()) Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_BIN"));
 		if (Executable.IsEmpty()) Executable = TEXT("dcc-mcp-server.exe");
 		const FString HostRpc = FString::Printf(TEXT("qtserver://127.0.0.1:%d"), BoundPort);
-		const FString Args = FString::Printf(
+		FString Args = FString::Printf(
 			TEXT("sidecar --dcc unreal --host-rpc %s --watch-pid %u --display-name UnrealEditor --adapter-version 0.2.0"),
 			*HostRpc, FPlatformProcess::GetCurrentProcessId());
+		const FString DiscoveryUrl = GetEnvironmentVariable(TEXT("DCC_MCP_SIDECAR_DISCOVERY_MCP_URL"));
+		if (DiscoveryUrl.StartsWith(TEXT("http://127.0.0.1:"), ESearchCase::CaseSensitive) &&
+			DiscoveryUrl.EndsWith(TEXT("/mcp"), ESearchCase::CaseSensitive))
+		{
+			Args += FString::Printf(TEXT(" --discovery-mcp-url %s"), *DiscoveryUrl);
+		}
 #if DCC_MCP_WITH_UE418_IDENTITY
 		const FString Entry = GetEnvironmentVariable(TEXT("DCC_MCP_UNREAL_SIDECAR_SCRIPT"));
 		if (!Sidecar.Start(Executable, Args, HostRpc, GetEnvironmentVariable(TEXT("DCC_MCP_GATEWAY_PORT")), Entry))
