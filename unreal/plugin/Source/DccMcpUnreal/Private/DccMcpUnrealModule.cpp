@@ -177,6 +177,7 @@ private:
 		{
 			FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(ReceiveBuffer.GetData()), Newline);
 			HandleLine(FString(Text.Length(), Text.Get()));
+			if (!Client) return true;
 			// RemoveAt(Index, Count, bAllowShrinking) 3-arg form is deprecated in UE 5.7
 			ReceiveBuffer.RemoveAt(0, Newline + 1);
 		}

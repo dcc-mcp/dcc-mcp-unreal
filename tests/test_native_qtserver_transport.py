@@ -23,6 +23,10 @@ def test_native_bridge_keeps_accepted_sidecar_non_blocking_with_buffered_send() 
     assert "FlushSendBuffer();" in source
     assert "Err == SE_EWOULDBLOCK || Err == SE_TRY_AGAIN" in source
     assert "SendBuffer.RemoveAt(0, Sent);" in source
+    handle_line = source.index("HandleLine(FString(Text.Length(), Text.Get()));")
+    null_guard = source.index("if (!Client) return true;", handle_line)
+    remove_at = source.index("ReceiveBuffer.RemoveAt(0, Newline + 1);", handle_line)
+    assert handle_line < null_guard < remove_at
 
 
 def test_native_bridge_accepts_both_server_binary_environment_names() -> None:
