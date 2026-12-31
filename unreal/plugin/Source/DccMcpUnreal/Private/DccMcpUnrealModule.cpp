@@ -116,11 +116,18 @@ private:
 	void StartSidecar(int32 BoundPort)
 	{
 		FString Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_EXECUTABLE"));
+		if (Executable.IsEmpty()) Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_BIN"));
 		if (Executable.IsEmpty()) Executable = TEXT("dcc-mcp-server.exe");
 		const FString HostRpc = FString::Printf(TEXT("qtserver://127.0.0.1:%d"), BoundPort);
-		const FString Args = FString::Printf(
+		FString Args = FString::Printf(
 			TEXT("sidecar --dcc unreal --host-rpc %s --watch-pid %u --display-name UnrealEditor --adapter-version 0.2.0"),
 			*HostRpc, FPlatformProcess::GetCurrentProcessId());
+		const FString DiscoveryUrl = GetEnvironmentVariable(TEXT("DCC_MCP_SIDECAR_DISCOVERY_MCP_URL"));
+		if (DiscoveryUrl.StartsWith(TEXT("http://127.0.0.1:"), ESearchCase::CaseSensitive) &&
+			DiscoveryUrl.EndsWith(TEXT("/mcp"), ESearchCase::CaseSensitive))
+		{
+			Args += FString::Printf(TEXT(" --discovery-mcp-url %s"), *DiscoveryUrl);
+		}
 #if DCC_MCP_WITH_UE418_IDENTITY
 		const FString Entry = GetEnvironmentVariable(TEXT("DCC_MCP_UNREAL_SIDECAR_SCRIPT"));
 		if (!Sidecar.Start(Executable, Args, HostRpc, GetEnvironmentVariable(TEXT("DCC_MCP_GATEWAY_PORT")), Entry))
@@ -133,7 +140,22 @@ private:
 
 	bool Tick(float)
 	{
-		if (!Client && Listener) Client = Listener->Accept(TEXT("DccMcpSidecar"));
+		if (!Client && Listener)
+		{
+			Client = Listener->Accept(TEXT("DccMcpSidecar"));
+			if (Client)
+			{
+				// Keep the accepted sidecar socket non-blocking so a stalled peer
+				// cannot freeze the editor tick. Unsent bytes remain in SendBuffer
+				// and are flushed across subsequent ticks without losing frames.
+				Client->SetNonBlocking(true);
+				ReceiveBuffer.Reset();
+				SendBuffer.Reset();
+			}
+		}
+		if (!Client) return true;
+
+		FlushSendBuffer();
 		if (!Client) return true;
 
 		uint32 Pending = 0;
@@ -155,6 +177,7 @@ private:
 		{
 			FUTF8ToTCHAR Text(reinterpret_cast<const ANSICHAR*>(ReceiveBuffer.GetData()), Newline);
 			HandleLine(FString(Text.Length(), Text.Get()));
+			if (!Client) return true;
 			// RemoveAt(Index, Count, bAllowShrinking) 3-arg form is deprecated in UE 5.7
 			ReceiveBuffer.RemoveAt(0, Newline + 1);
 		}
@@ -501,22 +524,46 @@ private:
 
 	void SendJson(const TSharedRef<FJsonObject>& Object)
 	{
+		if (!Client) return;
 		FString Text;
 		FJsonSerializer::Serialize(Object, TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR> >::Create(&Text));
 		Text.AppendChar('\n');
 		FTCHARToUTF8 Utf8(*Text);
-		int32 Offset = 0;
-		while (Client && Offset < Utf8.Length())
+		SendBuffer.Append(reinterpret_cast<const uint8*>(Utf8.Get()), Utf8.Length());
+		FlushSendBuffer();
+	}
+
+	void FlushSendBuffer()
+	{
+		while (Client && SendBuffer.Num() > 0)
 		{
 			int32 Sent = 0;
-			if (!Client->Send(reinterpret_cast<const uint8*>(Utf8.Get()) + Offset, Utf8.Length() - Offset, Sent) || Sent <= 0) break;
-			Offset += Sent;
+			const bool bOk = Client->Send(SendBuffer.GetData(), SendBuffer.Num(), Sent);
+			if (Sent > 0)
+			{
+				SendBuffer.RemoveAt(0, Sent);
+				continue;
+			}
+			const ESocketErrors Err = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->GetLastErrorCode();
+			if (bOk || Err == SE_EWOULDBLOCK || Err == SE_TRY_AGAIN)
+			{
+				// Non-blocking send buffer is full; resume unsent bytes on a later tick.
+				return;
+			}
+			UE_LOG(LogDccMcpUnreal, Warning, TEXT("Native bridge failed to send a response frame"));
+			CloseSocket(Client);
+			return;
 		}
 	}
 
 	void CloseSocket(FSocket*& Socket)
 	{
 		if (!Socket) return;
+		if (Socket == Client)
+		{
+			ReceiveBuffer.Reset();
+			SendBuffer.Reset();
+		}
 		Socket->Close();
 		ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM)->DestroySocket(Socket);
 		Socket = nullptr;
@@ -525,6 +572,7 @@ private:
 	FSocket* Listener = nullptr;
 	FSocket* Client = nullptr;
 	TArray<uint8> ReceiveBuffer;
+	TArray<uint8> SendBuffer;
 #if DCC_MCP_WITH_UE418_IDENTITY
 	DccMcp418::FSidecar Sidecar;
 #else
