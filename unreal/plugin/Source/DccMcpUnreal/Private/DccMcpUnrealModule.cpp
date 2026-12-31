@@ -116,6 +116,7 @@ private:
 	void StartSidecar(int32 BoundPort)
 	{
 		FString Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_EXECUTABLE"));
+		if (Executable.IsEmpty()) Executable = GetEnvironmentVariable(TEXT("DCC_MCP_SERVER_BIN"));
 		if (Executable.IsEmpty()) Executable = TEXT("dcc-mcp-server.exe");
 		const FString HostRpc = FString::Printf(TEXT("qtserver://127.0.0.1:%d"), BoundPort);
 		const FString Args = FString::Printf(
@@ -133,7 +134,20 @@ private:
 
 	bool Tick(float)
 	{
-		if (!Client && Listener) Client = Listener->Accept(TEXT("DccMcpSidecar"));
+		if (!Client && Listener)
+		{
+			Client = Listener->Accept(TEXT("DccMcpSidecar"));
+			if (Client)
+			{
+				// The listener is non-blocking so the editor tick never waits for a
+				// connection. Accepted sockets inherit that mode on Windows. Switch
+				// the single sidecar stream back to blocking I/O before sending a
+				// small response, otherwise SendJson can silently lose the first
+				// frame with WSAEWOULDBLOCK and the sidecar reports a transport
+				// timeout even though registration succeeded.
+				Client->SetNonBlocking(false);
+			}
+		}
 		if (!Client) return true;
 
 		uint32 Pending = 0;
@@ -509,7 +523,11 @@ private:
 		while (Client && Offset < Utf8.Length())
 		{
 			int32 Sent = 0;
-			if (!Client->Send(reinterpret_cast<const uint8*>(Utf8.Get()) + Offset, Utf8.Length() - Offset, Sent) || Sent <= 0) break;
+			if (!Client->Send(reinterpret_cast<const uint8*>(Utf8.Get()) + Offset, Utf8.Length() - Offset, Sent) || Sent <= 0)
+			{
+				UE_LOG(LogDccMcpUnreal, Warning, TEXT("Native bridge failed to send a response frame"));
+				break;
+			}
 			Offset += Sent;
 		}
 	}
