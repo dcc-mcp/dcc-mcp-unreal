@@ -144,3 +144,15 @@ def test_standalone_build_step_uses_bash_shell_for_server_name_expansion() -> No
     build_step = next(step for step in steps if step.get("name") == "Build standalone sidecar")
     assert build_step.get("shell") == "bash"
     assert '"core-bin/$SERVER_NAME"' in build_step["run"]
+
+
+def test_workflow_dispatch_exposes_opt_in_pypi_backfill_for_recovery() -> None:
+    workflow = _workflow()
+    triggers = workflow.get("on", workflow.get(True))
+    inputs = triggers["workflow_dispatch"]["inputs"]
+    assert inputs["publish_pypi"]["type"] == "boolean"
+    assert inputs["publish_pypi"]["default"] is False
+
+    resolve = next(step for step in workflow["jobs"]["prepare-release"]["steps"] if step.get("id") == "resolve")
+    assert resolve["env"]["PUBLISH_PYPI"] == "${{ github.event.inputs.publish_pypi || false }}"
+    assert "--publish-pypi" in resolve["run"]
