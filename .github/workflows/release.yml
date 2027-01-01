@@ -13,6 +13,11 @@ on:
         description: "dcc-mcp-core release tag/version to download, for example v0.22.2"
         required: false
         default: "latest"
+      publish_pypi:
+        description: "Publish missing distributions to PyPI during tag recovery (fails closed on hash mismatch)."
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: release-${{ github.ref }}-${{ github.event_name }}
@@ -60,11 +65,17 @@ jobs:
         id: resolve
         env:
           REQUESTED_TAG: ${{ github.event.inputs.tag_name || '' }}
+          PUBLISH_PYPI: ${{ github.event.inputs.publish_pypi || false }}
         run: |
+          publish_args=()
+          if [ "$PUBLISH_PYPI" = "true" ]; then
+            publish_args+=(--publish-pypi)
+          fi
           python scripts/release_guard.py resolve-source --guard-output \
             --repo . \
             --tag "$REQUESTED_TAG" \
-            --event-sha "$GITHUB_SHA" > release-guard.txt
+            --event-sha "$GITHUB_SHA" \
+            "${publish_args[@]}" > release-guard.txt
           guard=$(grep '^RELEASE_GUARD_OUTPUTS=' release-guard.txt)
           printf '%s\n' "${guard#RELEASE_GUARD_OUTPUTS=}" > guard.json
           python - "$GITHUB_OUTPUT" <<'PY'

@@ -100,7 +100,7 @@ def _version_in_checkout(repo: Path) -> str:
     return _parse_version_documents(documents)
 
 
-def resolve_source(repo: Path, tag: str, event_sha: str) -> Dict[str, object]:
+def resolve_source(repo: Path, tag: str, event_sha: str, publish_pypi: bool = False) -> Dict[str, object]:
     event_sha = _canonical_sha(event_sha, "event_sha")
     _git(repo, "cat-file", "-e", "{}^{{commit}}".format(event_sha))
     if tag:
@@ -113,7 +113,7 @@ def resolve_source(repo: Path, tag: str, event_sha: str) -> Dict[str, object]:
             raise ReleaseGuardError("tag and embedded version do not match")
         return {
             "mode": "recovery",
-            "publish_pypi": False,
+            "publish_pypi": bool(publish_pypi),
             "source_sha": source_sha,
             "tag_name": tag,
             "version": version,
@@ -423,6 +423,11 @@ def _parser() -> argparse.ArgumentParser:
     resolve.add_argument("--tag", default="")
     resolve.add_argument("--event-sha", required=True)
     resolve.add_argument(
+        "--publish-pypi",
+        action="store_true",
+        help="allow PyPI publication during tag recovery (plan-pypi still fails closed on hash mismatch)",
+    )
+    resolve.add_argument(
         "--guard-output",
         action="store_true",
         help="emit a single RELEASE_GUARD_OUTPUTS=<json> line for the workflow to parse",
@@ -465,7 +470,7 @@ def main() -> int:
     args = _parser().parse_args()
     try:
         if args.command == "resolve-source":
-            resolved = resolve_source(args.repo.resolve(), args.tag, args.event_sha)
+            resolved = resolve_source(args.repo.resolve(), args.tag, args.event_sha, args.publish_pypi)
             if args.guard_output:
                 values = dict(resolved)
                 values["should_release"] = resolved.get("mode") != "idle"

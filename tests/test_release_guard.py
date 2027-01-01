@@ -104,6 +104,33 @@ def test_manual_recovery_resolves_old_tag_commit_from_new_main(
     assert resolved["source_sha"] != old_tag_from_new_main["new_sha"]
 
 
+def test_manual_recovery_can_opt_in_to_pypi_backfill(
+    old_tag_from_new_main: dict[str, object],
+) -> None:
+    repo = Path(old_tag_from_new_main["repo"])
+    completed = _guard(
+        "resolve-source",
+        "--repo",
+        str(repo),
+        "--tag",
+        "v1.2.3",
+        "--event-sha",
+        str(old_tag_from_new_main["new_sha"]),
+        "--publish-pypi",
+        cwd=repo,
+    )
+
+    assert completed.returncode == 0, completed.stderr
+    resolved = json.loads(completed.stdout)
+    assert resolved == {
+        "mode": "recovery",
+        "publish_pypi": True,
+        "source_sha": old_tag_from_new_main["old_sha"],
+        "tag_name": "v1.2.3",
+        "version": "1.2.3",
+    }
+
+
 def test_source_verification_requires_exact_checkout_and_embedded_version(
     old_tag_from_new_main: dict[str, object],
 ) -> None:
